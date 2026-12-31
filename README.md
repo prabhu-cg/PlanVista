@@ -5,8 +5,9 @@ Imagine. Design. Build.
 A browser-based 2D-to-3D home design tool. Local-first: projects are stored in the
 browser's IndexedDB, with no account or server.
 
-**Current state: Phase 0 (foundation).** You can create projects with several floors,
-rename, extend and delete them. Drawing, 3D viewing, furnishing and export are not built.
+**Current state: Phase 1 (design system and marketing website).** You can create projects
+with several floors, rename, extend and delete them. Drawing, 3D editing, furnishing and
+export are not built, and the website says so.
 
 ## Requirements
 
@@ -39,7 +40,8 @@ Before the first `test:e2e` run: `npx playwright install chromium`.
 ## Configuration
 
 `.env.development` and `.env.production` hold `VITE_APP_NAME` and `VITE_LOG_LEVEL`,
-validated in `src/app/config.ts`. Put local overrides in `.env.local`. Anything prefixed
+validated in `src/app/config.ts`. Set `VITE_SITE_URL` to the public address when
+building for production: it adds canonical links, social card tags and `sitemap.xml`. Put local overrides in `.env.local`. Anything prefixed
 `VITE_` is public.
 
 ## Deployment
@@ -49,5 +51,7 @@ routes load directly; `vercel.json` does this for Vercel.
 
 ## Documentation
 
+- [Product](PRODUCT.md)
+- [Design system](DESIGN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository audit](docs/AUDIT.md)

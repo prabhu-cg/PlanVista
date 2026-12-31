@@ -24,7 +24,10 @@ ESLint enforces that marketing and application code don't import each other, and
 
 React Router with a data router. Every layout and page is loaded lazily, so it gets its
 own chunk. Marketing and application routes have separate layouts: the marketing site is
-spacious on a paper background, the application is dense on white. Both use the same tokens.
+spacious with alternating bands, the application is dense and flat. Both use the same tokens.
+
+After each build, `scripts/static-heads.ts` writes an HTML file per public page with its own
+title and description, from `marketing/seo.ts`. Page bodies are still rendered in the browser.
 
 ## Data
 
@@ -48,9 +51,9 @@ dismissed. `reportError` is the single logging point.
 
 ## Design system
 
-`design-system/tokens.css` is the only definition of colours, fonts and radii. Tailwind's
-default palette is removed. Material colours inside project data are content, not tokens.
-Fonts are bundled, so the app makes no third-party requests.
+See [DESIGN.md](../DESIGN.md). `tokens.css` is the only definition of interface colours;
+Tailwind's default palette is removed. The exceptions are fixed brand colours in the logo and
+material samples, which are content. Fonts are bundled, so the app makes no third-party requests.
 
 ## Decisions
 

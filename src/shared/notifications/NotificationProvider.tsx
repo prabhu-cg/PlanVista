@@ -6,7 +6,7 @@ const DISMISS_AFTER_MS = 5000;
 const toneClass = {
   success: 'border-success',
   error: 'border-danger',
-  info: 'border-blueprint',
+  info: 'border-hairline-strong',
 } as const;
 
 function Toast({ item, onDismiss }: { item: Notification; onDismiss: (id: string) => void }) {
@@ -19,7 +19,7 @@ function Toast({ item, onDismiss }: { item: Notification; onDismiss: (id: string
 
   return (
     <div
-      className={`pointer-events-auto flex items-start gap-4 rounded-md border-l-4 bg-ink p-4 text-surface ${toneClass[item.tone]}`}
+      className={`pointer-events-auto flex items-start gap-4 rounded-menu border bg-card p-4 text-ink-strong ${toneClass[item.tone]}`}
     >
       <p className="flex-1 text-sm">{item.message}</p>
       <button type="button" className="text-sm underline" onClick={() => onDismiss(item.id)}>

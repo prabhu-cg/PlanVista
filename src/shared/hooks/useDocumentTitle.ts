@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 
-export function useDocumentTitle(title: string | null) {
+/** For application and error screens. Public pages use `usePageMeta`. */
+export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} · PlanVista` : 'PlanVista: Imagine. Design. Build.';
+    document.title = `${title} · PlanVista`;
   }, [title]);
 }

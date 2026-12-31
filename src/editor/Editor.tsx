@@ -90,7 +90,7 @@ function Workspace({ project }: { project: Project }) {
 
   return (
     <div className="grid flex-1 md:grid-cols-[16rem_1fr]">
-      <aside className="flex flex-col gap-8 border-b border-rule p-4 md:border-r md:border-b-0">
+      <aside className="flex flex-col gap-8 border-b border-hairline p-4 md:border-r md:border-b-0">
         <form noValidate onSubmit={rename} className="flex flex-col gap-2">
           <TextField
             label="Project name"
@@ -98,7 +98,7 @@ function Workspace({ project }: { project: Project }) {
             onChange={(event) => setName(event.target.value)}
             error={nameError}
           />
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="outline">
             Save name
           </Button>
         </form>
@@ -113,7 +113,7 @@ function Workspace({ project }: { project: Project }) {
                   type="button"
                   aria-pressed={f.id === floor?.id}
                   onClick={() => setFloorId(f.id)}
-                  className="min-h-10 w-full rounded-md px-3 text-left hover:bg-paper aria-pressed:bg-blueprint-wash aria-pressed:font-semibold"
+                  className="min-h-10 w-full rounded-full px-3.5 text-left hover:bg-sand aria-pressed:bg-primary-soft aria-pressed:font-semibold aria-pressed:text-primary-text"
                 >
                   {f.name}
                 </button>
@@ -121,7 +121,7 @@ function Workspace({ project }: { project: Project }) {
             ))}
           </ul>
           <Button
-            variant="quiet"
+            variant="ghost"
             className="mt-1"
             onClick={addFloor}
             disabled={project.floors.length >= 10}
@@ -130,7 +130,7 @@ function Workspace({ project }: { project: Project }) {
           </Button>
         </section>
       </aside>
-      <section aria-labelledby="floor-heading" className="bg-paper p-6">
+      <section aria-labelledby="floor-heading" className="bg-desk p-6">
         <h1 className="text-xl break-all">{project.name}</h1>
         {floor && (
           <>
@@ -138,18 +138,18 @@ function Workspace({ project }: { project: Project }) {
               {floor.name}
             </h2>
             <dl className="mt-3 grid max-w-md grid-cols-2 gap-x-6 gap-y-2">
-              <dt className="text-graphite">Ceiling height</dt>
+              <dt className="text-ink-muted">Ceiling height</dt>
               <dd>{floor.ceilingHeight} mm</dd>
-              <dt className="text-graphite">Height above ground</dt>
+              <dt className="text-ink-muted">Height above ground</dt>
               <dd>{floor.elevation} mm</dd>
-              <dt className="text-graphite">Walls</dt>
+              <dt className="text-ink-muted">Walls</dt>
               <dd>{floor.walls.length}</dd>
-              <dt className="text-graphite">Rooms</dt>
+              <dt className="text-ink-muted">Rooms</dt>
               <dd>{floor.rooms.length}</dd>
-              <dt className="text-graphite">Doors and windows</dt>
+              <dt className="text-ink-muted">Doors and windows</dt>
               <dd>{floor.openings.length}</dd>
             </dl>
-            <p className="mt-8 max-w-md border-l-4 border-oak pl-3">
+            <p className="mt-8 max-w-md rounded-input border border-hairline-strong bg-primary-soft p-3">
               Drawing tools aren’t built yet. For now you can name the project and set up its
               floors; both are saved in this browser.
             </p>

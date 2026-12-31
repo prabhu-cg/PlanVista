@@ -29,7 +29,7 @@ set; nothing has been committed or pushed.
 
 ## Outstanding
 
-- **Logo:** the mark in the app and favicon is a placeholder.
+- **Logo:** Phase 0 used a placeholder; the approved symbol was installed in Phase 1.
 - **Phase 1:** its specification hasn't been received.
 - **Legal:** privacy and terms are drafts.
 - **Pro plan:** price and contents are undecided, and the pricing page says so.

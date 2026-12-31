@@ -37,6 +37,14 @@ export const routes: RouteObject[] = [
                 lazy: page(async () => (await import('@/marketing/pages/About')).About),
               },
               {
+                path: 'support',
+                lazy: page(async () => (await import('@/marketing/pages/Support')).Support),
+              },
+              {
+                path: 'sign-in',
+                lazy: page(async () => (await import('@/marketing/pages/SignIn')).SignIn),
+              },
+              {
                 path: 'privacy',
                 lazy: page(async () => (await import('@/marketing/pages/Privacy')).Privacy),
               },

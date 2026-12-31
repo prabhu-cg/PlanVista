@@ -19,11 +19,11 @@ export function TextField({ label, hint, error, className = '', ...props }: Prop
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
-        className="min-h-10 rounded-md border border-control bg-surface px-3 aria-invalid:border-danger"
+        className="min-h-10 rounded-input border border-control bg-card px-3 text-base text-ink-strong aria-invalid:border-danger md:text-sm"
         {...props}
       />
       {message && (
-        <p id={messageId} className={`text-sm ${error ? 'text-danger' : 'text-graphite'}`}>
+        <p id={messageId} className={`text-sm ${error ? 'text-danger' : 'text-ink-muted'}`}>
           {message}
         </p>
       )}

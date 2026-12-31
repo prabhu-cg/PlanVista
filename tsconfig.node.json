@@ -9,7 +9,14 @@
     "strict": true,
     "noUnusedLocals": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts/static-heads.ts",
+    "src/marketing/seo.ts"
+  ]
 }

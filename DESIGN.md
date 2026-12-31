@@ -1,0 +1,71 @@
+---
+name: PlanVista
+description: White paper on a pale butter desk, one amber fill, a serif voice for headlines. Adapted from the Doxa design language.
+colors:
+  primary: '#e8b923'
+  primary-hover: '#d4a615'
+  primary-text: '#826400'
+  primary-soft: '#faf4df'
+  on-primary: '#353335'
+  background: '#ffffff'
+  desk: '#fcfaf3'
+  sand: '#f8f4e4'
+  ink: '#4d4a4d'
+  ink-strong: '#353335'
+  ink-muted: '#6b6b6b'
+  hairline: '#ece5cc'
+  hairline-strong: '#dccfa6'
+  control: '#8a7f6e'
+typography:
+  display:
+    fontFamily: 'Newsreader, Georgia, serif'
+    fontWeight: 500
+    letterSpacing: '-0.02em'
+  body:
+    fontFamily: 'DM Sans, ui-sans-serif, system-ui, sans-serif'
+    fontWeight: 400
+    lineHeight: 1.6
+rounded:
+  input: '8px'
+  menu: '12px'
+  card: '20px'
+  pill: '9999px'
+---
+
+# Design system
+
+Token values, light and dark, are defined only in `src/design-system/tokens.css`.
+The source language is [Doxa's DESIGN.md](https://github.com/prabhu-cg/Doxa/blob/main/DESIGN.md);
+its organisation branding, boards and drawers are not used here.
+
+## Rules
+
+- **Amber is a fill.** It marks what you can press or have selected. Accent text and focus
+  rings use ochre (`primary-text`). Text on amber is charcoal.
+- **Desk and paper alternate** on marketing pages, divided by a hairline. No gradients or
+  resting shadows.
+- **Headings** `h1` and `h2` are Newsreader 500. Small headings inside sheets use DM Sans 600.
+- **No eyebrow labels** above headings.
+- **Shape:** buttons are pills, inputs 8px, menus 12px, cards and dialogs 20px.
+- **Status is visible.** Anything unbuilt carries a `Planned` label.
+- **Motion:** the hero walls rise once; dragging the slider ends it. Reduced motion shows
+  the finished state.
+
+## Themes
+
+Light (default) and warm charcoal dark, switched by `ThemeToggle` and stored under
+`localStorage.theme`. An inline script in `index.html` applies it before first paint.
+
+## Logo
+
+`<Logo variant="horizontal | symbol | icon" tone="auto | light | dark | mono" />`.
+The mark is the approved artwork, kept unaltered in `src/design-system/planvista-logo.svg`
+(charcoal `#353535`, gold `#D4A615`). On dark backgrounds the charcoal turns off-white; the
+gold stays. The file has no wordmark, so "PlanVista" is set in Newsreader beside it. Icons use
+a white tile so the mark stays visible on dark tabs. After changing the file, run
+`npm run brand-assets`.
+
+## Product imagery
+
+There is no editor yet, so there are no screenshots. The plan and model on the site are
+drawn live from `shared/models/sample-home.ts` and labelled as a demonstration.

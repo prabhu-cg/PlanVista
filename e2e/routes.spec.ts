@@ -13,11 +13,13 @@ const fitsViewport = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 const routes: [string, string][] = [
-  ['/', 'Draw the plan. Stand inside the home.'],
-  ['/features', 'What PlanVista does'],
-  ['/how-it-works', 'From a flat drawing to a room you can picture'],
-  ['/pricing', 'Free to start, with a Pro plan to come'],
+  ['/', 'Your floor plan. Brought to life.'],
+  ['/features', 'What PlanVista is being built to do'],
+  ['/how-it-works', 'Four steps from drawing to home'],
+  ['/pricing', 'Free to start'],
   ['/about', 'About PlanVista'],
+  ['/support', 'Support'],
+  ['/sign-in', 'No sign-in needed'],
   ['/privacy', 'Privacy policy'],
   ['/terms', 'Terms and conditions'],
   ['/app', 'Projects'],
@@ -61,8 +63,9 @@ test('a project survives reload, can be changed and deleted', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('the sample plan lowers to a measured floor plan', async ({ page }) => {
+test('the sample plan is measured and the model lowers to meet it', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByText('33.8 m²').first()).toBeVisible();
   await page.getByRole('slider').fill('0');
-  await expect(page.getByText('33.8 m²')).toBeVisible();
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '0% raised');
 });

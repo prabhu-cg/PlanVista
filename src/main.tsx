@@ -1,5 +1,5 @@
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/instrument-sans/wght.css';
+import '@fontsource-variable/dm-sans/wght.css';
+import '@fontsource/newsreader/500.css';
 import '@/design-system/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -37,5 +37,9 @@ export default tseslint.config(
     ['@/marketing/*', '@/dashboard/*', '@/editor/*', '@/app/*'],
     'Foundation modules must not depend on feature modules.',
   ),
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   prettier,
 );

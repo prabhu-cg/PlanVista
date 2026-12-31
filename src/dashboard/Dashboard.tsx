@@ -35,7 +35,7 @@ function ProjectRow({ project }: { project: Project }) {
         >
           {project.name}
         </Link>
-        <p className="text-graphite">
+        <p className="text-ink-muted">
           {project.floors.length} {project.floors.length === 1 ? 'floor' : 'floors'}, last changed{' '}
           {dateFormat.format(new Date(project.updatedAt))}
         </p>
@@ -45,13 +45,13 @@ function ProjectRow({ project }: { project: Project }) {
           <Button variant="danger" onClick={remove}>
             Delete permanently
           </Button>
-          <Button variant="secondary" onClick={() => setConfirming(false)}>
+          <Button variant="outline" onClick={() => setConfirming(false)}>
             Keep project
           </Button>
         </div>
       ) : (
         <Button
-          variant="secondary"
+          variant="outline"
           aria-label={`Delete ${project.name}`}
           onClick={() => setConfirming(true)}
         >
@@ -77,20 +77,20 @@ export function Dashboard() {
       ) : (
         <>
           {list.unreadable > 0 && (
-            <p role="alert" className="mt-4 border-l-4 border-danger pl-3">
+            <p role="alert" className="mt-4 rounded-input border border-danger bg-danger-soft p-3">
               {list.unreadable} saved {list.unreadable === 1 ? 'project' : 'projects'} couldn’t be
               read. The data is still stored in this browser and hasn’t been changed.
             </p>
           )}
           {list.projects.length === 0 ? (
-            <div className="mt-6 rounded-md border border-dashed border-control p-10 text-center">
+            <div className="mt-6 rounded-card border border-dashed border-hairline-strong p-10 text-center">
               <p>No projects yet. Create one to start laying out a home.</p>
               <Link to="/app/new" className={`mt-4 ${buttonClass()}`}>
                 Create a project
               </Link>
             </div>
           ) : (
-            <ul className="mt-6 divide-y divide-rule border-y border-rule">
+            <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
               {list.projects.map((project) => (
                 <ProjectRow key={project.id} project={project} />
               ))}

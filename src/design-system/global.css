@@ -1,26 +1,56 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   body {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--background);
+    color: var(--ink);
     font-family: var(--font-sans);
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
-  h2,
-  h3 {
+  h2 {
+    color: var(--ink-strong);
     font-family: var(--font-display);
-    font-stretch: 118%;
-    font-weight: 650;
-    line-height: 1.12;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
     text-wrap: balance;
   }
 
+  h3 {
+    color: var(--ink-strong);
+    font-weight: 600;
+    line-height: 1.375;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  input {
+    caret-color: var(--primary-text);
+  }
+
+  html {
+    scrollbar-color: var(--hairline-strong) var(--background);
+  }
+
   :focus-visible {
-    outline: 3px solid var(--color-blueprint);
+    outline: 3px solid var(--primary-text);
     outline-offset: 2px;
   }
 
@@ -29,9 +59,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    * {
+    *,
+    *::before,
+    *::after {
       transition: none !important;
       animation: none !important;
+      scroll-behavior: auto !important;
     }
   }
 }

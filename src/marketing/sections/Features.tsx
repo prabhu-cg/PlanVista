@@ -1,0 +1,56 @@
+import { Section, type SectionProps } from '../components/Section';
+import { Status, type Availability } from '../components/Status';
+
+const features: [string, string, Availability][] = [
+  [
+    '2D floor-plan editor',
+    'Draw walls and rooms to exact dimensions, then place doors and windows.',
+    'planned',
+  ],
+  [
+    'Intelligent plan recognition',
+    'Read an uploaded image or PDF and propose walls for you to check.',
+    'planned',
+  ],
+  [
+    'Automatic 3D generation',
+    'Build walls, openings and floors in 3D from the plan’s measurements.',
+    'planned',
+  ],
+  ['Interior design studio', 'Furnish rooms and try paints, woods, tiles and fabrics.', 'planned'],
+  [
+    'Realistic rendering',
+    'Make lit still images of a room, with the sun where you set it.',
+    'planned',
+  ],
+  ['Interactive walkthrough', 'Move through the home at eye height.', 'planned'],
+  [
+    'Multi-floor modelling',
+    'Set up each storey and its ceiling height today. Modelling them in 3D comes later.',
+    'partial',
+  ],
+  ['Export and sharing', 'Take your plans and images to a builder, client or buyer.', 'planned'],
+];
+
+export function Features({ as }: SectionProps) {
+  return (
+    <Section
+      id="features"
+      as={as}
+      title="What PlanVista is being built to do"
+      intro="Each line says whether you can use it yet."
+    >
+      <dl className="grid gap-x-12 border-t border-hairline lg:grid-cols-2">
+        {features.map(([name, detail, status]) => (
+          <div key={name} className="border-b border-hairline py-5">
+            <dt className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-lg font-semibold text-ink-strong">{name}</span>
+              <Status value={status} />
+            </dt>
+            <dd className="mt-1.5 max-w-md text-ink-muted">{detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}

@@ -1,28 +1,98 @@
 /*
- * The only place colours, fonts and radii are defined. Tailwind's default palette is
- * cleared so that classes such as `bg-red-500` do not exist.
+ * The only place colour values live. Components use the semantic names; the `.dark`
+ * class swaps their values. Based on the Doxa design language.
  */
-@theme {
-  --color-*: initial;
-  --color-paper: #f3f5f7;
-  --color-surface: #ffffff;
-  --color-ink: #142033;
-  --color-graphite: #4a5870;
-  --color-rule: #c9d2de;
-  --color-control: #74839a;
-  --color-blueprint: #1f4fb2;
-  --color-blueprint-deep: #173c89;
-  --color-blueprint-mid: #6f8fd0;
-  --color-blueprint-wash: #e3eaf8;
-  --color-oak: #b98a4e;
-  --color-oak-wash: #f0e4d3;
-  --color-danger: #b42318;
-  --color-success: #1f7a4d;
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --card: #ffffff;
+  --desk: #fcfaf3;
+  --sand: #f8f4e4;
+  --ink: #4d4a4d;
+  --ink-strong: #353335;
+  --ink-muted: #6b6b6b;
+  --hairline: #ece5cc;
+  --hairline-strong: #dccfa6;
+  --control: #8a7f6e;
+  --primary: #e8b923;
+  --primary-hover: #d4a615;
+  --on-primary: #353335;
+  --primary-text: #826400;
+  --primary-soft: #faf4df;
+  --success: #146c43;
+  --danger: #b3261e;
+  --danger-soft: #fdeceb;
+  --logo-ink: #353535;
+  --plan-wall: #353335;
+  --plan-face: #e6d596;
+  --plan-side: #cbb56c;
+  --plan-floor: #ffffff;
+  --plan-floor-alt: #f3ecd2;
+  --plan-floor-wet: #ebf3fb;
+}
 
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+.dark {
+  color-scheme: dark;
+  --background: #141312;
+  --card: #1c1b19;
+  --desk: #181716;
+  --sand: #262420;
+  --ink: #e6e2da;
+  --ink-strong: #faf8f2;
+  --ink-muted: #a8a399;
+  --hairline: #2e2b26;
+  --hairline-strong: #433e35;
+  --control: #7d7569;
+  --primary: #e8b923;
+  --primary-hover: #f0c94a;
+  --on-primary: #353335;
+  --primary-text: #f0c94a;
+  --primary-soft: #2a2410;
+  --success: #6fcf9a;
+  --danger: #f2a29c;
+  --danger-soft: #3a1c1a;
+  --logo-ink: #faf8f2;
+  --plan-wall: #e6e2da;
+  --plan-face: #5c5240;
+  --plan-side: #463f31;
+  --plan-floor: #262420;
+  --plan-floor-alt: #2e2a1f;
+  --plan-floor-wet: #1e2832;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-desk: var(--desk);
+  --color-sand: var(--sand);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-control: var(--control);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-logo-ink: var(--logo-ink);
+  --color-plan-wall: var(--plan-wall);
+  --color-plan-face: var(--plan-face);
+  --color-plan-side: var(--plan-side);
+  --color-plan-floor: var(--plan-floor);
+  --color-plan-floor-alt: var(--plan-floor-alt);
+  --color-plan-floor-wet: var(--plan-floor-wet);
+
+  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif;
 
   --radius-*: initial;
-  --radius-sm: 2px;
-  --radius-md: 4px;
+  --radius-input: 8px;
+  --radius-menu: 12px;
+  --radius-card: 20px;
 }

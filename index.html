@@ -5,10 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="PlanVista is a browser-based tool for turning 2D floor plans into 3D home designs."
+      content="PlanVista turns 2D floor plans into 3D homes in your browser. In early development: project and floor setup work today."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PlanVista" />
+    <meta property="og:title" content="PlanVista: your floor plan, brought to life" />
+    <meta
+      property="og:description"
+      content="PlanVista turns 2D floor plans into 3D homes in your browser. In early development: project and floor setup work today."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>PlanVista</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <title>PlanVista: your floor plan, brought to life</title>
+    <script>
+      // Apply the saved theme before first paint. Key matches src/design-system/theme.ts.
+      try {
+        if (localStorage.getItem('theme') === 'dark')
+          document.documentElement.classList.add('dark');
+      } catch {
+        /* storage blocked: stay light */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
