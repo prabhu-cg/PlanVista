@@ -1,1 +1,11 @@
-{ "cleanUrls": true, "rewrites": [{ "source": "/(.*)", "destination": "/" }] }
+{
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/"
+    }
+  ]
+}

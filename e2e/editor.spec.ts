@@ -217,6 +217,10 @@ test('drag doors and corners, box-select, and paste onto another floor', async (
   await expect(inspector(page)).toContainText('items selected');
   await page.keyboard.press('ControlOrMeta+c');
   await action(page, 'Add floor').click();
+  const asking = page.getByRole('dialog');
+  await asking.getByLabel('Copy the walls').uncheck();
+  await asking.getByLabel('Connect with stairs').uncheck();
+  await asking.getByRole('button', { name: 'Add floor' }).click();
   await expect(walls(page)).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+v');
   await expect(walls(page)).toHaveCount(4);

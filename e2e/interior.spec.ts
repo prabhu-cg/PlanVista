@@ -8,7 +8,7 @@ async function openPlan(page: Page) {
     .getByLabel(/2 ?BHK/i)
     .first()
     .check();
-  await page.getByRole('button', { name: /create/i }).click();
+  await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByRole('toolbar', { name: 'Drawing tools' })).toBeVisible();
 }
 
@@ -36,8 +36,10 @@ test.describe('interior design', () => {
     const floors = page.getByLabel('Floor', { exact: true }).locator('option');
     const remove = page.getByRole('button', { name: 'Delete floor' });
     await expect(remove).toBeDisabled();
-    await page.getByRole('button', { name: 'Add floor', exact: true }).click();
-    await page.getByRole('button', { name: 'Add floor', exact: true }).click();
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Add floor', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Add floor' }).click();
+    }
     await page.getByLabel('Floor', { exact: true }).selectOption({ label: 'Floor 1' });
     await remove.click();
     await expect(floors).toHaveText(['Ground floor', 'Floor 1']);
@@ -51,6 +53,9 @@ test.describe('interior design', () => {
     const headings = panel(page).getByRole('heading', { name: /Daylight and camera|^Roof$/ });
     await expect(headings).toHaveCount(0);
     await page.getByRole('button', { name: '3D model' }).click();
+    // The dollhouse view has no roof, so only the light settings show.
+    await expect(headings).toHaveCount(1);
+    await page.getByLabel('View', { exact: true }).selectOption('perspective');
     await expect(headings).toHaveCount(2);
 
     const reset = panel(page).getByRole('button', { name: 'Reset to defaults' });
@@ -64,6 +69,22 @@ test.describe('interior design', () => {
     await expect(time).toHaveValue('12');
     await expect(shadows).toBeChecked();
     await expect(reset).toBeDisabled();
+  });
+
+  test('renders a realistic picture in the 3D view and downloads it', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await openPlan(page);
+    await page.getByRole('button', { name: '3D model' }).click();
+    const realistic = page.getByRole('button', { name: 'Realistic' });
+    await realistic.click();
+    await expect(realistic).toHaveAttribute('aria-pressed', 'true');
+    const get = page.getByRole('button', { name: 'Download photo' });
+    await expect(get).toBeVisible({ timeout: 150_000 });
+    const [file] = await Promise.all([page.waitForEvent('download'), get.click()]);
+    expect(file.suggestedFilename()).toContain('photo.png');
+    await realistic.click();
+    await expect(page.getByTestId('realistic')).toHaveCount(0);
   });
 
   test('places, edits, duplicates and deletes furniture at real sizes', async ({ page }) => {

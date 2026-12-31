@@ -6,7 +6,7 @@ import { addOpening, addRoom, updateRoom } from '@/geometry/operations';
 import { hitTest } from '@/geometry/hit';
 import { projectOnSegment } from '@/geometry/vector';
 import { wallLength } from '@/geometry/measure';
-import type { Floor, Opening, Point, RoomType } from '@/shared/models/types';
+import type { Floor, Opening, Point, Project, RoomType, Stair } from '@/shared/models/types';
 
 type RoomSpec = [name: string, type: RoomType, x1: number, y1: number, x2: number, y2: number];
 /** A door or window centred on the wall passing through (x, y). */
@@ -18,7 +18,68 @@ export interface Template {
   summary: string;
   rooms: RoomSpec[];
   openings: OpeningSpec[];
+  /** The first floor of a two-storey plan. */
+  upper?: Pick<Template, 'rooms' | 'openings'>;
+  /** The staircase on the ground floor that leads to it. */
+  stair?: Omit<Stair, 'id' | 'width' | 'going'>;
+  /** The upper floor repeats, so the number of floors is the person's to choose. */
+  stacks?: boolean;
 }
+
+export const MIN_STACKED_FLOORS = 3;
+
+const duplex: Template = {
+  id: 'duplex',
+  name: 'Duplex house',
+  summary: 'Two floors joined by a staircase: three bedrooms, living room and lounge.',
+  rooms: [
+    ['Living room', 'living', 0, 0, 5, 6],
+    ['Dining', 'dining', 5, 0, 10, 3],
+    ['Stair hall', 'hallway', 5, 3, 10, 6],
+    ['Kitchen', 'kitchen', 0, 6, 4, 9.5],
+    ['Bathroom', 'bathroom', 4, 6, 6, 9.5],
+    ['Bedroom', 'bedroom', 6, 6, 10, 9.5],
+  ],
+  openings: [
+    ['door', 0, 2.5, 1.1],
+    ['door', 5, 1.5, 1.2],
+    ['door', 5, 3.9, 1.2],
+    ['door', 2, 6, 1],
+    ['door', 4.5, 6, 0.75],
+    ['door', 7, 6, 0.9],
+    ['window', 2.5, 0, 1.8],
+    ['window', 7.5, 0, 1.8],
+    ['window', 2, 9.5, 1.5],
+    ['window', 5, 9.5, 0.6],
+    ['window', 8, 9.5, 1.5],
+    ['window', 10, 4.5, 1.2],
+  ],
+  upper: {
+    rooms: [
+      ['Family lounge', 'living', 0, 0, 5, 6],
+      ['Bedroom 2', 'bedroom', 5, 0, 10, 3],
+      ['Landing', 'hallway', 5, 3, 10, 6],
+      ['Main bedroom', 'bedroom', 0, 6, 4, 9.5],
+      ['Bathroom 2', 'bathroom', 4, 6, 6, 9.5],
+      ['Bedroom 3', 'bedroom', 6, 6, 10, 9.5],
+    ],
+    openings: [
+      ['door', 5, 1.5, 0.9],
+      ['door', 5, 3.9, 1.2],
+      ['door', 2, 6, 0.9],
+      ['door', 4.5, 6, 0.75],
+      ['door', 7, 6, 0.9],
+      ['window', 2.5, 0, 1.8],
+      ['window', 7.5, 0, 1.8],
+      ['window', 0, 3, 1.8],
+      ['window', 2, 9.5, 1.5],
+      ['window', 5, 9.5, 0.6],
+      ['window', 8, 9.5, 1.5],
+      ['window', 10, 4.5, 1.2],
+    ],
+  },
+  stair: { position: { x: 6.65, y: 3.65 }, rotation: 0, shape: 'u', turn: 'right' },
+};
 
 export const templates: Template[] = [
   {
@@ -159,11 +220,23 @@ export const templates: Template[] = [
       ['window', 12, 7, 1.2],
     ],
   },
+  duplex,
+  {
+    ...duplex,
+    id: 'multi',
+    name: 'Multi-storey house',
+    summary: 'A stair hall on every floor, joined by staircases, from 3 to 10 floors.',
+    stacks: true,
+  },
 ];
 
 const centre = ([, , x1, y1, x2, y2]: RoomSpec): Point => ({ x: (x1 + x2) / 2, y: (y1 + y2) / 2 });
 
-export function applyTemplate(floor: Floor, template: Template): Floor {
+/** One floor's rooms, doors and windows from a template. */
+export function applyTemplate(
+  floor: Floor,
+  template: Pick<Template, 'id' | 'rooms' | 'openings'>,
+): Floor {
   let next = floor;
   for (const [, , x1, y1, x2, y2] of template.rooms) {
     next = addRoom(next, { x: x1, y: y1 }, { x: x2, y: y2 });
@@ -183,4 +256,23 @@ export function applyTemplate(floor: Floor, template: Template): Floor {
     next = addOpening(next, kind, hit.wall.id, hit.on.t * wallLength(hit.wall), { width }).floor;
   }
   return next;
+}
+
+/** A new project started from a template. Floors the template doesn't cover stay empty. */
+export function fromTemplate(project: Project, template: Template): Project {
+  const { upper, stair, stacks } = template;
+  const top = Math.max(...project.floors.map((f) => f.level));
+  return {
+    ...project,
+    floors: project.floors.map((floor) => {
+      const above = floor.level > 0;
+      if (above && !(upper && (floor.level === 1 || stacks))) return floor;
+      const built = applyTemplate(floor, above && upper ? { id: template.id, ...upper } : template);
+      // Flights stack over one another, on every floor that has one above it.
+      const leadsUp = floor.level === 0 || (stacks && floor.level < top);
+      return stair && leadsUp
+        ? { ...built, stairs: [{ ...stair, id: crypto.randomUUID(), width: 1, going: 0.26 }] }
+        : built;
+    }),
+  };
 }

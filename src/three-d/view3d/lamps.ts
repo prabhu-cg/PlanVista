@@ -2,7 +2,7 @@
 import { findAsset } from '@/assets/catalogue';
 import { labelPoint } from '@/geometry/polygon';
 import { warmthColors } from '@/rendering/daylight';
-import type { Lamp } from '@/rendering/Lighting';
+import type { Lamp } from '@/rendering/light-scene';
 import type { Floor, RoomLight } from '@/shared/models/types';
 
 /** Rooms nobody has set up are still lit when walking through them. */

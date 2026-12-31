@@ -5,20 +5,51 @@ import { toAppError } from '@/shared/errors/app-error';
 import { reportError } from '@/shared/errors/report-error';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import type { Project } from '@/shared/models/types';
-import { getProject } from '@/storage/project-repository';
+import { useNotify } from '@/shared/notifications/context';
+import { clearJournal, readJournal } from '@/storage/journal';
+import {
+  getEditorPreferences,
+  getView,
+  type EditorPreferences,
+  type SavedView,
+} from '@/storage/preferences';
+import { getProject, saveProject } from '@/storage/project-repository';
 import { Workspace } from './Workspace';
 
-type Result = { id: string } & ({ project: Project } | { message: string });
+interface Opened {
+  project: Project;
+  view: SavedView | undefined;
+  preferences: EditorPreferences | undefined;
+}
+type Result = { id: string } & (Opened | { message: string });
+
+/** Reads the project, first restoring any change that didn't reach the database last time. */
+async function open(id: string): Promise<Opened & { recovered: boolean }> {
+  let project = await getProject(id);
+  const journal = readJournal(project);
+  if (journal) {
+    await saveProject(journal);
+    project = await getProject(id);
+  }
+  clearJournal(id);
+  const [view, preferences] = await Promise.all([getView(id), getEditorPreferences()]);
+  return { project, view, preferences, recovered: Boolean(journal) };
+}
 
 export function Editor() {
   const { projectId = '' } = useParams();
   const [result, setResult] = useState<Result>();
+  const notify = useNotify();
 
   // Loaded once: from here the geometry store owns the project and writes it back.
   useEffect(() => {
     let current = true;
-    getProject(projectId).then(
-      (project) => current && setResult({ id: projectId, project }),
+    open(projectId).then(
+      ({ recovered, ...opened }) => {
+        if (!current) return;
+        if (recovered) notify('Recovered changes from your last session.', 'success');
+        setResult({ id: projectId, ...opened });
+      },
       (error: unknown) => {
         reportError(error, 'Open project');
         const { message } = toAppError(error, 'The project couldn’t be opened.');
@@ -28,7 +59,7 @@ export function Editor() {
     return () => {
       current = false;
     };
-  }, [projectId]);
+  }, [projectId, notify]);
 
   const loaded = result?.id === projectId ? result : undefined;
   useDocumentTitle(loaded && 'project' in loaded ? loaded.project.name : 'Editor');
@@ -51,5 +82,12 @@ export function Editor() {
       </div>
     );
   }
-  return <Workspace key={loaded.project.id} initial={loaded.project} />;
+  return (
+    <Workspace
+      key={loaded.project.id}
+      initial={loaded.project}
+      view={loaded.view}
+      preferences={loaded.preferences}
+    />
+  );
 }

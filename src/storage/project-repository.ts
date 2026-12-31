@@ -72,13 +72,32 @@ export async function updateProject(
 
 export async function deleteProject(id: string): Promise<void> {
   try {
-    await database.transaction('rw', database.projects, database.assets, async () => {
-      await database.assets.where('projectId').equals(id).delete();
-      await database.projects.delete(id);
-    });
+    await database.transaction(
+      'rw',
+      database.projects,
+      database.assets,
+      database.preferences,
+      async () => {
+        await database.assets.where('projectId').equals(id).delete();
+        await database.preferences.delete(`view:${id}`);
+        await database.projects.delete(id);
+      },
+    );
   } catch (error) {
     throw toAppError(error, 'The project couldn’t be deleted.');
   }
+}
+
+/** Storage being full is the failure a person can do something about. */
+function saveFailure(error: unknown, message: string) {
+  const full = /quota/i.test(`${(error as Error)?.name} ${(error as Error)?.message}`);
+  return full
+    ? new AppError(
+        'unknown',
+        'This browser’s storage is full. Export your projects, then delete some to free space.',
+        { cause: error },
+      )
+    : toAppError(error, message);
 }
 
 /** Writes the editor's copy of a project. The last writer wins. */
@@ -87,10 +106,53 @@ export async function saveProject(project: Project): Promise<void> {
   try {
     await database.projects.put(valid);
   } catch (error) {
-    throw toAppError(error, 'Your changes couldn’t be saved.');
+    throw saveFailure(error, 'Your changes couldn’t be saved.');
   }
 }
 
 export async function getAsset(id: string): Promise<Blob | null> {
   return (await database.assets.get(id))?.blob ?? null;
+}
+
+export async function getProjectAssets(id: string): Promise<Asset[]> {
+  return database.assets.where('projectId').equals(id).toArray();
+}
+
+/**
+ * Stores a copy of a project and its files under new ids, so it can never overwrite the
+ * original or anything else already saved.
+ */
+export async function addCopy(
+  project: Project,
+  assets: { id: string; blob: Blob }[],
+  name = project.name,
+): Promise<Project> {
+  const id = crypto.randomUUID();
+  const ids = new Map(assets.map((a) => [a.id, crypto.randomUUID()]));
+  const now = new Date().toISOString();
+  const copy: Project = {
+    ...project,
+    id,
+    name: name.slice(0, 80).trim(),
+    updatedAt: now,
+    floors: project.floors.map((f) => {
+      if (!f.reference) return f;
+      const assetId = ids.get(f.reference.assetId);
+      if (assetId) return { ...f, reference: { ...f.reference, assetId } };
+      // The drawing didn't come with it.
+      const floor = { ...f };
+      delete floor.reference;
+      return floor;
+    }),
+  };
+  await addProject(
+    copy,
+    assets.map((a) => ({ id: ids.get(a.id) as string, projectId: id, blob: a.blob })),
+  );
+  return copy;
+}
+
+export async function duplicateProject(id: string): Promise<Project> {
+  const project = await getProject(id);
+  return addCopy(project, await getProjectAssets(id), `${project.name.slice(0, 75)} copy`);
 }

@@ -19,11 +19,9 @@ const routes: [string, string][] = [
   ['/pricing', 'Free to start'],
   ['/about', 'About PlanVista'],
   ['/support', 'Support'],
-  ['/sign-in', 'No sign-in needed'],
   ['/privacy', 'Privacy policy'],
   ['/terms', 'Terms and conditions'],
   ['/app', 'Projects'],
-  ['/app/new', 'New project'],
   ['/app/editor/unknown', 'Can’t open this project'],
   ['/nowhere', 'Page not found'],
 ];
@@ -43,22 +41,25 @@ test('a project survives reload, can be changed and deleted', async ({ page }) =
   const errors = collectErrors(page);
   await page.goto('/app/new');
   await page.getByLabel('Project name').fill('Lake house');
-  await page.getByLabel('Number of floors').fill('2');
+  await page.getByLabel('Multi-storey house').check();
+  await page.getByLabel('Number of floors').fill('3');
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page).toHaveURL(/\/app\/editor\/[\w-]+$/);
 
   await page.getByRole('button', { name: 'Add floor' }).click();
-  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add floor' }).click();
+  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 3');
   await page.getByLabel('Project name').fill('Lake cabin');
   await page.getByLabel('Project name').press('Enter');
   await expect(page.getByTestId('save-state')).toHaveText('Saved');
   await page.reload();
   await expect(page.getByLabel('Project name')).toHaveValue('Lake cabin');
-  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 2');
+  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 3');
   expect(await fitsViewport(page)).toBe(true);
 
   await page.getByRole('navigation', { name: 'Application' }).getByRole('link').click();
-  await page.getByRole('button', { name: 'Delete Lake cabin' }).click();
+  await page.getByRole('button', { name: 'More actions for Lake cabin' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Delete permanently' }).click();
   await expect(page.getByText('No projects yet.')).toBeVisible();
   expect(errors).toEqual([]);

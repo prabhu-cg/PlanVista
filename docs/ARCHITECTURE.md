@@ -5,23 +5,24 @@ application.
 
 ## Modules (`src/`)
 
-| Module          | Responsibility                                       | State       |
-| --------------- | ---------------------------------------------------- | ----------- |
-| `app`           | Entry, routes, configuration, error screens          | In use      |
-| `marketing`     | Public pages                                         | In use      |
-| `dashboard`     | Application shell, project list, new project         | In use      |
-| `editor`        | Workspace: toolbar, tool rail, inspector, save       | In use      |
-| `floorplan`     | SVG canvas, pointer handling, starter templates      | In use      |
-| `geometry`      | The floor-plan engine. No UI, no storage             | In use      |
-| `import`        | Drawing import and recognition                       | In use      |
-| `storage`       | Dexie database, projects and drawing assets          | In use      |
-| `shared`        | Data contracts, units, errors, notifications         | In use      |
-| `design-system` | Tokens, global styles, base components               | In use      |
-| `three-d`       | 3D generation from the model, viewport, walkthrough  | Built       |
-| `assets`        | Furniture catalogue, parametric parts, library panel | In use      |
-| `interior`      | Room styles, layout rules, assistant interface       | In use      |
-| `rendering`     | Furniture objects, textures, lighting, quality       | In use      |
-| `export`        | See its README                                       | Not started |
+| Module          | Responsibility                                       | State  |
+| --------------- | ---------------------------------------------------- | ------ |
+| `app`           | Entry, routes, configuration, error screens          | In use |
+| `marketing`     | Public pages                                         | In use |
+| `dashboard`     | Application shell, project list, new project         | In use |
+| `editor`        | Workspace: toolbar, tool rail, inspector, save       | In use |
+| `floorplan`     | SVG canvas, pointer handling, starter templates      | In use |
+| `geometry`      | The floor-plan engine. No UI, no storage             | In use |
+| `import`        | Drawing import and recognition                       | In use |
+| `storage`       | Dexie database, projects and drawing assets          | In use |
+| `shared`        | Data contracts, units, errors, notifications         | In use |
+| `design-system` | Tokens, global styles, base components               | In use |
+| `three-d`       | 3D generation from the model, viewport, walkthrough  | Built  |
+| `assets`        | Furniture catalogue, parametric parts, library panel | In use |
+| `interior`      | Room styles, layout rules, assistant interface       | In use |
+| `rendering`     | Furniture objects, textures, lighting, quality       | In use |
+| `export`        | Images, PDF, 3D files, project file                  | In use |
+| `video`         | Walkthrough camera path and recording                | In use |
 
 ESLint enforces that marketing and application code don't import each other, and that
 `shared`, `geometry` and `design-system` don't import feature modules.
@@ -97,6 +98,25 @@ title and description, from `marketing/seo.ts`. Page bodies are still rendered i
 - Storage is reached only through `storage/project-repository.ts`. Records are validated on
   every read and write. A damaged record is reported and left untouched.
 
+Autosave, recovery and preferences are described in [src/storage](../src/storage/README.md).
+
+## Export and video
+
+One description of the plan (`export/plan-drawing.ts`) drives images, the PDF and thumbnails, so
+they can't disagree; thumbnails are drawn when shown and never stored. The 3D exports and the
+video build a plain three.js scene from the same `generate.ts` geometry as the view, and share
+its lighting (`rendering/light-scene.ts`). `video/tour.ts` is a pure function from the project to
+camera positions, tested to cross walls only at doorways. Formats and their limits are in
+[src/export](../src/export/README.md).
+
+| Library    | Licence | Used for                               |
+| ---------- | ------- | -------------------------------------- |
+| fflate     | MIT     | Project files and zipped OBJ           |
+| jsPDF      | MIT     | The PDF report                         |
+| mediabunny | MPL-2.0 | Writing MP4 and WebM through WebCodecs |
+
+All three load only when used.
+
 ## Errors and notifications
 
 `AppError` carries a code and a message safe to show. Route error boundaries catch render
@@ -168,6 +188,9 @@ object identity in the store, so its meshes are reused and only edited floors ar
 - A room that isn't a rectangle is reshaped by dragging its walls, not by width and depth.
 - The editor has no pinch-to-zoom; on touch screens use the zoom buttons and the Pan tool.
   Precise drawing is designed for a pointer and keyboard.
+- Exports run on the main thread, yielding between steps so progress and Cancel keep working;
+  writing a very large model still pauses the page briefly.
+- A video is filmed in the open tab. Browsers slow hidden tabs, so keep it in front.
 - Two tabs editing the same project overwrite each other: the last save wins.
 - Undo history and the clipboard last until the editor is closed.
 - Wall corners are closed by extending wall ends, not by true mitring.

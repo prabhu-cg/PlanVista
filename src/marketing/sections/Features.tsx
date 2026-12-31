@@ -24,7 +24,7 @@ const features: [string, string, Availability][] = [
   ],
   [
     'Realistic rendering',
-    'Live 3D with sun shadows and room lights, saved as a PNG. Not photorealistic.',
+    'Live 3D with sun shadows and room lights, plus a path-traced still you can download.',
     'partial',
   ],
   ['Interactive walkthrough', 'Move through the home at eye height.', 'available'],
@@ -33,7 +33,11 @@ const features: [string, string, Availability][] = [
     'Draw each storey with its own rooms and ceiling height, and join them with stairs.',
     'available',
   ],
-  ['Export and sharing', 'Take your plans and images to a builder, client or buyer.', 'planned'],
+  [
+    'Export and sharing',
+    'Plans as PNG, JPEG or PDF, 3D files, walkthrough videos and project files. No share links yet.',
+    'partial',
+  ],
 ];
 
 export function Features({ as }: SectionProps) {

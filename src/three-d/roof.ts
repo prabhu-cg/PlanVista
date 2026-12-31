@@ -123,6 +123,38 @@ export function maximalRectangles(outline: Point[]): Rect[] {
     }));
 }
 
+const spanOf = (r: Rect) => Math.min(r.x2 - r.x1, r.y2 - r.y1);
+const alongX = (r: Rect) => r.x2 - r.x1 >= r.y2 - r.y1;
+
+/**
+ * A gable roof over a wing that crosses a wider one would carry on to the far eave and end in
+ * a false gable there. Such a wing is stopped at the wider roof's ridge instead.
+ */
+export function trimWings(rects: Rect[]): Rect[] {
+  return rects.map((wing) => {
+    let { x1, x2, y1, y2 } = wing;
+    for (const main of rects) {
+      if (main === wing || spanOf(main) < spanOf(wing) + 0.2 || alongX(main) === alongX(wing)) {
+        continue;
+      }
+      if (alongX(main)) {
+        const crosses = x1 >= main.x1 - EPS && x2 <= main.x2 + EPS;
+        if (!crosses || y1 > main.y1 + EPS || y2 < main.y2 - EPS) continue;
+        const [before, after] = [y1 < main.y1 - EPS, y2 > main.y2 + EPS];
+        if (before && !after) y2 = (main.y1 + main.y2) / 2;
+        if (after && !before) y1 = (main.y1 + main.y2) / 2;
+      } else {
+        const crosses = y1 >= main.y1 - EPS && y2 <= main.y2 + EPS;
+        if (!crosses || x1 > main.x1 + EPS || x2 < main.x2 - EPS) continue;
+        const [before, after] = [x1 < main.x1 - EPS, x2 > main.x2 + EPS];
+        if (before && !after) x2 = (main.x1 + main.x2) / 2;
+        if (after && !before) x1 = (main.x1 + main.x2) / 2;
+      }
+    }
+    return { x1, x2, y1, y2 };
+  });
+}
+
 /** Drops points in the middle of a straight run, and the repeated closing point. */
 function simplify(ring: Ring): Point[] {
   const points = ring.map(([x, y]) => ({ x, y })).slice(0, -1);
@@ -189,13 +221,16 @@ function plan(ring: Ring, roof: Roof) {
   ];
   // Angled walls with an inward corner fall back to the rectangle around them.
   const rects = square ? maximalRectangles(local) : box;
-  const faces = rects.flatMap((r) => {
+  // Which way each ridge runs is settled before a wing is shortened.
+  const trimmed = hip ? rects : trimWings(rects);
+  const faces = trimmed.flatMap((r, i) => {
+    const ridgeAlongX = alongX(rects[i] as Rect);
     const wide = { x1: r.x1 - o, x2: r.x2 + o, y1: r.y1 - o, y2: r.y2 + o };
     const west = { a: 1, b: 0, c: -wide.x1 };
     const east = { a: -1, b: 0, c: wide.x2 };
     const north = { a: 0, b: 1, c: -wide.y1 };
     const south = { a: 0, b: -1, c: wide.y2 };
-    const long = r.x2 - r.x1 >= r.y2 - r.y1 ? [north, south] : [west, east];
+    const long = ridgeAlongX ? [north, south] : [west, east];
     return slopes(corners(wide), hip ? [west, east, north, south] : long, pitch, drop);
   });
   return { faces, walls: square ? local : corners(box[0] as Rect), world };
@@ -273,6 +308,41 @@ export function pitchedRoof(
         mesh.triangle(stand(p, low(p)), stand(q, high(q)), stand(p, high(p)), n, surface);
       });
     };
+
+    // Where one roof stands above another its end is open, so it is walled in.
+    regions.forEach((region, i) => {
+      const { plane } = faces[i] as Face;
+      for (const polygon of region) {
+        for (const edge of polygon) {
+          const points = edge.slice(0, -1).map(([x, y]) => ({ x, y }));
+          points.forEach((p, k) => {
+            const q = points[(k + 1) % points.length] as Point;
+            const length = Math.hypot(q.x - p.x, q.y - p.y);
+            if (length < 0.01) return;
+            const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+            const normal = { x: (q.y - p.y) / length, y: -(q.x - p.x) / length };
+            const beside = (way: number) => ({
+              x: mid.x + normal.x * way * 0.01,
+              y: mid.y + normal.y * way * 0.01,
+            });
+            // Which side of the edge is outside this slope.
+            const way = contains((faces[i] as Face).poly, beside(1)) ? -1 : 1;
+            const at2 = beside(way);
+            const [below] = faces
+              .filter((f) => contains(f.poly, at2))
+              .sort((a, b) => height(b.plane, at2) - height(a.plane, at2));
+            if (!below || height(plane, mid) - height(below.plane, mid) < 0.02) return;
+            const out = world({ x: normal.x * way, y: normal.y * way });
+            const n = { ...out, z: 0 };
+            const low = (v: Point) =>
+              at(v, eaves + Math.min(height(below.plane, v), height(plane, v)));
+            const high = (v: Point) => at(v, eaves + height(plane, v) + THICKNESS);
+            mesh.triangle(low(p), low(q), high(q), n, 'exterior');
+            mesh.triangle(low(p), high(q), high(p), n, 'exterior');
+          });
+        }
+      }
+    });
 
     // The thickness of the roof, around its outer edge.
     const [first, ...rest] = regions.flat() as Polygon[];

@@ -88,7 +88,7 @@ const cases: { id: string; title: string; body: string; points: string[]; visual
     id: 'real-estate',
     title: 'Real estate professionals',
     body: 'Help buyers understand a property’s size and flow before they visit.',
-    points: ['List rooms with their areas', 'Share walkthroughs of a listing'],
+    points: ['List rooms with their areas', 'Send walkthrough videos of a listing'],
     visual: <AreaSchedule />,
   },
 ];
@@ -99,7 +99,7 @@ export function UseCases() {
       id="use-cases"
       ground="desk"
       title="Who it’s for"
-      intro="Four ways people will use it. The drawings come from one sample flat; Sharing and photorealistic images are not available yet."
+      intro="Four ways people will use it. The drawings come from one sample flat; share links are not available yet."
     >
       <div className="space-y-16 md:space-y-24">
         {cases.map((item, index) => (

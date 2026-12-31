@@ -71,8 +71,9 @@ export function MarketingLayout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-hairline bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="PlanVista home" className="mr-4">
+        {/* Equal outer columns keep the links in the middle of the page. */}
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          <Link to="/" aria-label="PlanVista home" className="mr-4 lg:justify-self-start">
             <Logo />
           </Link>
           <nav aria-label="Main" className="hidden lg:block">
@@ -84,13 +85,8 @@ export function MarketingLayout() {
               ))}
             </ul>
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1 lg:justify-self-end">
             <ThemeToggle />
-            <span className="hidden lg:block">
-              <Link to="/sign-in" className={buttonClass('ghost')}>
-                Sign in
-              </Link>
-            </span>
             <span className="hidden sm:block">
               <Link to="/app/new" className={buttonClass()}>
                 Start designing
@@ -114,7 +110,7 @@ export function MarketingLayout() {
             className="border-t border-hairline bg-background px-4 py-3 lg:hidden"
           >
             <ul className="space-y-1">
-              {[...nav, { to: '/sign-in', label: 'Sign in' }].map((item) => (
+              {nav.map((item) => (
                 <li key={item.to}>
                   <NavItem {...item} />
                 </li>

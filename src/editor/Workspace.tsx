@@ -10,10 +10,11 @@ import {
   updateFurniture,
 } from '@/geometry/furniture';
 import { labelPoint } from '@/geometry/polygon';
+import { autoStair } from '@/geometry/auto-stair';
 import { floorAbove, removeFloor } from '@/geometry/stairs';
 import { freeSpot } from '@/interior/arrange';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Canvas } from '@/floorplan/Canvas';
 import { applyTemplate, templates } from '@/floorplan/templates';
 import { gridSizeFor, tools, type Tool } from '@/floorplan/tools';
@@ -28,13 +29,21 @@ import { validateFloor } from '@/geometry/validate';
 import { fitView, toPlan, zoomAt, type View } from '@/geometry/view';
 import { toAppError } from '@/shared/errors/app-error';
 import { reportError } from '@/shared/errors/report-error';
-import { createFloor } from '@/shared/models/factory';
+import { createFloor, floorName } from '@/shared/models/factory';
 import { projectNameSchema } from '@/shared/models/schema';
 import type { Floor, Point, Project } from '@/shared/models/types';
 import { useNotify } from '@/shared/notifications/context';
 import { formatLength, type Units } from '@/shared/units';
 import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
+import {
+  saveEditorPreferences,
+  saveView,
+  type EditorPreferences,
+  type SavedView,
+} from '@/storage/preferences';
+import { ExportDialog } from '@/export/ExportDialog';
+import { AddFloorDialog, type NewFloor } from './AddFloorDialog';
 import { useDrawingUrl } from './useDrawingUrl';
 import { useEditorStore } from './useEditorStore';
 
@@ -123,10 +132,20 @@ function ProjectName({ name, onRename }: { name: string; onRename: (name: string
   );
 }
 
-export function Workspace({ initial, review }: { initial: Project; review?: Review }) {
+export function Workspace({
+  initial,
+  review,
+  view: savedView,
+  preferences,
+}: {
+  initial: Project;
+  review?: Review;
+  view?: SavedView | undefined;
+  preferences?: EditorPreferences | undefined;
+}) {
   const notify = useNotify();
   const onSaveError = useCallback((message: string) => notify(message, 'error'), [notify]);
-  const { store, project, canUndo, canRedo, saveState } = useEditorStore(
+  const { store, project, canUndo, canRedo, saveState, retrySave } = useEditorStore(
     initial,
     onSaveError,
     !review,
@@ -137,8 +156,21 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   const [tool, setTool] = useState<Tool>('select');
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [view, setView] = useState<View>({ scale: 80, x: 80, y: 80 });
-  const [grid, setGrid] = useState(true);
-  const [snap, setSnap] = useState(true);
+  const [grid, setGrid] = useState(preferences?.grid ?? true);
+  const [snap, setSnap] = useState(preferences?.snap ?? true);
+  useEffect(() => void saveEditorPreferences({ grid, snap }), [grid, snap]);
+  const [exporting, setExporting] = useState(false);
+  const [roofed, setRoofed] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const lastView = useRef(savedView);
+  const readView = useCallback(() => lastView.current, []);
+  const viewTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The camera moves many times a second; only where it comes to rest is written.
+  const rememberView = (next: SavedView) => {
+    lastView.current = next;
+    clearTimeout(viewTimer.current);
+    viewTimer.current = setTimeout(() => void saveView(initial.id, next), 400);
+  };
   const [message, setMessage] = useState('');
   const [cursor, setCursor] = useState<Point | null>(null);
   const [panel, setPanel] = useState(false);
@@ -289,14 +321,37 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
     if (next) fit(next);
   };
 
-  const addFloor = (copyLayout = false) => {
-    const level = Math.max(...project.floors.map((f) => f.level)) + 1;
-    const next = copyLayout ? floorAbove(floor, level) : createFloor(level, floor.ceilingHeight);
-    store.update((p) => ({ ...p, floors: [...p.floors, next] }));
+  const topFloor = project.floors.reduce((top, f) => (f.level > top.level ? f : top), floor);
+
+  /** Adds a storey above the top one, as one undo step. */
+  const addFloor = ({ copyWalls, stairs }: NewFloor) => {
+    const level = topFloor.level + 1;
+    const next = copyWalls
+      ? floorAbove(topFloor, level)
+      : createFloor(level, topFloor.ceilingHeight);
+    const under = project.floors.find((f) => f.level === topFloor.level - 1);
+    const stair = stairs ? autoStair(topFloor, under) : null;
+    store.update((p) => ({
+      ...p,
+      floors: [
+        ...p.floors.map((f) =>
+          stair && f.id === topFloor.id ? { ...f, stairs: [...(f.stairs ?? []), stair] } : f,
+        ),
+        next,
+      ],
+    }));
+    setAdding(false);
     setFloorId(next.id);
     setSelected(new Set());
     fitted.current = next.id;
     fit(next);
+    setMessage(
+      !stairs
+        ? `${next.name} added.`
+        : stair
+          ? `${next.name} added, with stairs up from ${topFloor.name}.`
+          : `${next.name} added. There’s no clear space for stairs; place them yourself with U.`,
+    );
   };
 
   const deleteFloor = () => {
@@ -311,6 +366,8 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
 
   const onKey = (event: globalThis.KeyboardEvent) => {
     if (event.defaultPrevented || isTyping(event.target)) return;
+    // Keys pressed in a panel or dialog belong to it, not to the plan behind.
+    if (document.querySelector('dialog[open]')) return;
     const key = event.key.toLowerCase();
     const command = event.metaKey || event.ctrlKey;
     const done = () => event.preventDefault();
@@ -444,7 +501,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             <ToolbarButton
               icon="plus"
               label="Add floor"
-              onClick={() => addFloor()}
+              onClick={() => setAdding(true)}
               disabled={project.floors.length >= MAX_FLOORS}
             />
             <ToolbarButton
@@ -467,6 +524,24 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
               Furniture
             </button>
           </Group>
+          {!review && (
+            <Group label="Project">
+              <button
+                type="button"
+                onClick={() => setExporting(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-ink-strong hover:bg-sand"
+              >
+                <Icon name="download" />
+                Export
+              </button>
+              <Link
+                to={`/app/settings/${project.id}`}
+                className="inline-flex min-h-9 items-center rounded-full px-3 font-semibold text-ink-strong hover:bg-sand"
+              >
+                Settings
+              </Link>
+            </Group>
+          )}
           <Group label="History">
             <ToolbarButton
               icon="undo"
@@ -636,6 +711,9 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
                 floorId={floor.id}
                 selection={selection}
                 onSelect={select}
+                readView={readView}
+                onViewChange={rememberView}
+                onRoofShown={setRoofed}
                 onDropAsset={place}
                 onMoveItem={(floorId, id, position, rotation) =>
                   store.updateFloor(floorId, (f) => {
@@ -678,20 +756,22 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
                       Pick Wall (W) or Room (R) to draw, or start from a plan you can edit.
                     </p>
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
-                      {templates.map((template) => (
-                        <button
-                          key={template.id}
-                          type="button"
-                          onClick={() => {
-                            let next = floor;
-                            if (apply((f) => (next = applyTemplate(f, template))) === null)
-                              fit(next);
-                          }}
-                          className="min-h-9 rounded-full border border-hairline-strong px-3 font-medium text-ink-strong hover:bg-sand"
-                        >
-                          {template.name}
-                        </button>
-                      ))}
+                      {templates
+                        .filter((t) => !t.upper)
+                        .map((template) => (
+                          <button
+                            key={template.id}
+                            type="button"
+                            onClick={() => {
+                              let next = floor;
+                              if (apply((f) => (next = applyTemplate(f, template))) === null)
+                                fit(next);
+                            }}
+                            className="min-h-9 rounded-full border border-hairline-strong px-3 font-medium text-ink-strong hover:bg-sand"
+                          >
+                            {template.name}
+                          </button>
+                        ))}
                     </div>
                   </div>
                 </div>
@@ -709,11 +789,16 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             floor={floor}
             tool={tool}
             modelling={modelling}
+            roofed={roofed}
             selection={selection}
             onSelect={setSelected}
             apply={apply}
             applyProject={applyProject}
-            onAddFloorAbove={project.floors.length < MAX_FLOORS ? () => addFloor(true) : undefined}
+            onAddFloorAbove={
+              project.floors.length < MAX_FLOORS
+                ? () => addFloor({ copyWalls: true, stairs: false })
+                : undefined
+            }
             onDelete={remove}
             onDuplicate={duplicate}
             issues={issues}
@@ -740,6 +825,11 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           </span>
         )}
         {review && <span className="text-ink-muted">Not saved yet</span>}
+        {saveState === 'failed' && !review && (
+          <button type="button" onClick={retrySave} className="font-semibold underline">
+            Retry save
+          </button>
+        )}
         <span
           hidden={Boolean(review)}
           data-testid="save-state"
@@ -748,6 +838,16 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Not saved'}
         </span>
       </div>
+      {adding && (
+        <AddFloorDialog
+          name={floorName(topFloor.level + 1)}
+          below={topFloor.name}
+          hasStairs={Boolean(topFloor.stairs?.length)}
+          onAdd={addFloor}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
     </div>
   );
 }

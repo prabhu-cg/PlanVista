@@ -5,8 +5,8 @@ import { dimensionLine, openingSpan } from '@/geometry/hit';
 import { wallLength } from '@/geometry/measure';
 import { roomLabelPoint } from '@/geometry/operations';
 import { stairLayout } from '@/geometry/stairs';
-import { junctions } from '@/geometry/topology';
-import { add, lerp, same, scale, unit } from '@/geometry/vector';
+import { wallOutline } from '@/geometry/outline';
+import { add, lerp, scale, unit } from '@/geometry/vector';
 import { toScreen, type View } from '@/geometry/view';
 import type { Floor, FurnitureItem, Opening, Point, Stair, Wall } from '@/shared/models/types';
 import { formatArea, formatLength, type Units } from '@/shared/units';
@@ -16,18 +16,6 @@ export const points = (view: View, list: Point[]) =>
     .map((p) => toScreen(view, p))
     .map((p) => `${p.x},${p.y}`)
     .join(' ');
-
-/** A wall's footprint, extended at joined ends so corners close. */
-function wallOutline(wall: Wall, walls: Wall[]): Point[] {
-  const u = unit(wall.start, wall.end);
-  const half = wall.thickness / 2;
-  const joined = junctions(wall, walls);
-  const reach = (end: Point) => (joined.some((j) => same(j.point, end)) ? half : 0);
-  const a = add(wall.start, scale(u, -reach(wall.start)));
-  const b = add(wall.end, scale(u, reach(wall.end)));
-  const n = { x: -u.y * half, y: u.x * half };
-  return [add(a, n), add(b, n), add(b, scale(n, -1)), add(a, scale(n, -1))];
-}
 
 /** A point moved square off a wall. */
 function beside(p: Point, wall: Wall, distance: number): Point {

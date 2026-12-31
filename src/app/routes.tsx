@@ -41,10 +41,6 @@ export const routes: RouteObject[] = [
                 lazy: page(async () => (await import('@/marketing/pages/Support')).Support),
               },
               {
-                path: 'sign-in',
-                lazy: page(async () => (await import('@/marketing/pages/SignIn')).SignIn),
-              },
-              {
                 path: 'privacy',
                 lazy: page(async () => (await import('@/marketing/pages/Privacy')).Privacy),
               },
@@ -70,11 +66,15 @@ export const routes: RouteObject[] = [
               },
               {
                 path: 'new',
-                lazy: page(async () => (await import('@/dashboard/NewProject')).NewProject),
+                lazy: page(async () => (await import('@/dashboard/Dashboard')).Dashboard),
               },
               {
                 path: 'import',
                 lazy: page(async () => (await import('@/import/ui/ImportPage')).ImportPage),
+              },
+              {
+                path: 'settings/:projectId',
+                lazy: page(async () => (await import('@/dashboard/Settings')).Settings),
               },
               {
                 path: 'editor/:projectId',

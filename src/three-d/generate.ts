@@ -340,7 +340,12 @@ export function generateRoof(project: Project): Part[] {
       mesh.prism([toPolygon(edge)], eaves, eaves + 0.2);
     }
   } else {
-    pitchedRoof(mesh, outline, roof, eaves);
+    try {
+      pitchedRoof(mesh, outline, roof, eaves);
+    } catch {
+      // Walls a hair out of line can defeat the slope cutting; a flat roof beats no view.
+      return generateRoof({ ...project, roof: { ...roof, type: 'flat' } });
+    }
   }
 
   const geometry = mesh.build();

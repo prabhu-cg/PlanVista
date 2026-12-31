@@ -10,9 +10,10 @@ export function Privacy() {
     >
       <Block heading="What is stored">
         Drawings you import are read on your device and are never uploaded. Your projects are saved
-        in this browser’s IndexedDB storage, and your light or dark theme choice in its local
-        storage. PlanVista has no accounts, and the application does not send project data to any
-        server.
+        in this browser’s IndexedDB storage, along with your editor preferences. Your theme and 3D
+        quality choices, and any change not yet saved when a page closed, are kept in its local
+        storage. Files you export, including videos, are made on your device. PlanVista has no
+        accounts, and the application does not send project data to any server.
       </Block>
       <Block heading="Cookies and analytics">
         PlanVista sets no cookies and includes no analytics or advertising scripts. Fonts are served

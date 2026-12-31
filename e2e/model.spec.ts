@@ -5,7 +5,7 @@ async function openModel(page: Page, template: RegExp = /2 ?BHK|2 bedroom/i) {
   await page.goto('/app/new');
   await page.getByLabel(/name/i).first().fill('Model');
   await page.getByLabel(template).first().check();
-  await page.getByRole('button', { name: /create/i }).click();
+  await page.getByRole('button', { name: 'Create project' }).click();
   await page.getByRole('button', { name: '3D model' }).click();
   const scene = page.getByTestId('scene');
   await expect(scene).toHaveAttribute('data-walls', /[1-9]/);
@@ -23,7 +23,15 @@ test.describe('3D model', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     const scene = await openModel(page);
     await expect(scene.locator('canvas')).toBeVisible();
-    for (const view of ['perspective', 'orthographic', 'top', 'cutaway', 'walk', 'dollhouse']) {
+    for (const view of [
+      'perspective',
+      'orthographic',
+      'isometric',
+      'top',
+      'cutaway',
+      'walk',
+      'dollhouse',
+    ]) {
       await page.getByLabel('View', { exact: true }).selectOption(view);
       await expect(scene).toHaveAttribute('data-mode', view);
       await expect(scene.locator('canvas')).toBeVisible();

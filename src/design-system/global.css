@@ -96,3 +96,16 @@ select {
   background-size: 0.3125rem 0.3125rem;
   cursor: pointer;
 }
+
+/* The new project panel arrives from the side it is anchored to. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.drawer[open] {
+    animation: drawer-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes drawer-in {
+    from {
+      translate: 2rem 0;
+      opacity: 0;
+    }
+  }
+}

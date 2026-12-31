@@ -24,6 +24,7 @@ const paths = {
   join: 'M4 7h8v10h8M9 4v6M15 14v6',
   stairs: 'M3 21h4v-4h4v-4h4V9h4V5h2',
   panel: 'M4 4h16v16H4zM15 4v16',
+  download: 'M12 3v12M7 11l5 5 5-5M4 20h16',
   sofa: 'M6 11V7h12v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2',
 };
 

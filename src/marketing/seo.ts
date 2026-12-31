@@ -26,10 +26,6 @@ export const pageMeta = {
     title: 'Support · PlanVista',
     description: 'Report a problem or ask a question about PlanVista.',
   },
-  '/sign-in': {
-    title: 'Sign in · PlanVista',
-    description: 'PlanVista needs no account. Your projects are saved in this browser.',
-  },
   '/privacy': {
     title: 'Privacy policy · PlanVista',
     description: 'What PlanVista stores, where it is kept and how to delete it.',

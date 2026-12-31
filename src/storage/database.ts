@@ -9,9 +9,16 @@ export interface Asset {
   blob: Blob;
 }
 
+/** Choices about how the app is used, kept apart from project data. */
+export interface Preference {
+  key: string;
+  value: unknown;
+}
+
 export const database = new Dexie('planvista') as Dexie & {
   projects: EntityTable<Project, 'id'>;
   assets: EntityTable<Asset, 'id'>;
+  preferences: EntityTable<Preference, 'key'>;
 };
 
 database.version(1).stores({ projects: 'id, updatedAt' });
@@ -27,3 +34,6 @@ database
       }),
   );
 database.version(3).stores({ projects: 'id, updatedAt', assets: 'id, projectId' });
+database
+  .version(4)
+  .stores({ projects: 'id, updatedAt', assets: 'id, projectId', preferences: 'key' });

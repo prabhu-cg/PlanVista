@@ -31,8 +31,9 @@ export function Home() {
               </Link>
             </div>
             <p className="mt-4 max-w-lg text-sm text-ink-muted">
-              In early development: you can draw or import a floor plan and walk through it in 3D
-              today. Furnishing and rendering are on the way.
+              In early development: you can draw or import a floor plan, furnish it, walk through it
+              in 3D, render a still with bounced light and export it today. Share links aren’t
+              available yet.
             </p>
           </div>
         </div>

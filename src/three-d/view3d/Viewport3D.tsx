@@ -1,4 +1,6 @@
 import {
+  useCallback,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -7,7 +9,10 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react';
-import { Canvas } from '@react-three/fiber';
+import type { Camera } from 'three';
+import { RealisticView } from './RealisticView';
+import type { PhotoView } from '@/rendering/photo';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Button } from '@/design-system/Button';
 import { AmbientOcclusion } from '@/rendering/AmbientOcclusion';
 import { Lighting } from '@/rendering/Lighting';
@@ -19,9 +24,16 @@ import {
   type QualityChoice,
 } from '@/rendering/quality';
 import type { Point, Project } from '@/shared/models/types';
+import type { SavedView } from '@/storage/preferences';
 import { formatLength } from '@/shared/units';
 import { EYE_HEIGHT, floorAt, startingPoint, walk } from '../walk';
-import { CameraRig, type CameraActions, type ViewMode, type Viewpoint } from './CameraRig';
+import {
+  CameraRig,
+  type CameraActions,
+  type Pose,
+  type ViewMode,
+  type Viewpoint,
+} from './CameraRig';
 import { ASSET_DRAG } from '@/assets/drag';
 import { Furniture, usePlanPoint } from './Furniture';
 import { lampsIn } from './lamps';
@@ -34,6 +46,7 @@ const modes: [ViewMode, string][] = [
   ['dollhouse', 'Dollhouse'],
   ['perspective', 'Perspective'],
   ['orthographic', 'Orthographic'],
+  ['isometric', 'Isometric'],
   ['top', 'Top down'],
   ['cutaway', 'Cutaway'],
   ['walk', 'Walk through'],
@@ -50,6 +63,13 @@ const viewpoints: [Viewpoint, string][] = [
 type PlanPoint = (clientX: number, clientY: number, height: number) => Point | null;
 
 /** Lets the page around the canvas ask where a drop landed. */
+/** Hands the camera in use to the realistic view. */
+function CameraProbe({ ref }: { ref: Ref<() => Camera> }) {
+  const get = useThree((s) => s.get);
+  useImperativeHandle(ref, () => () => get().camera, [get]);
+  return null;
+}
+
 function Picker({ ref }: { ref: Ref<PlanPoint> }) {
   const planPoint = usePlanPoint();
   useImperativeHandle(ref, () => planPoint, [planPoint]);
@@ -70,6 +90,9 @@ export function Viewport3D({
   onSelect,
   onDropAsset,
   onMoveItem,
+  readView,
+  onViewChange,
+  onRoofShown,
 }: {
   project: Project;
   floorId: string;
@@ -77,10 +100,19 @@ export function Viewport3D({
   onSelect: (ids: ReadonlySet<string>) => void;
   onDropAsset: (key: string, at: Point) => void;
   onMoveItem: (floorId: string, id: string, position: Point, rotation: number) => void;
+  /** Where this project's camera was last left. */
+  readView: () => SavedView | undefined;
+  onViewChange: (view: SavedView) => void;
+  /** Says whether this view shows the roof, so its settings can follow. */
+  onRoofShown: (shown: boolean) => void;
 }) {
   const [supported] = useState(hasWebGL);
-  const [mode, setMode] = useState<ViewMode>('dollhouse');
-  const [viewpoint, setViewpoint] = useState<Viewpoint>('corner');
+  const [initialView] = useState(readView);
+  const [mode, setMode] = useState<ViewMode>(
+    initialView && initialView.mode !== 'walk' ? initialView.mode : 'dollhouse',
+  );
+  const [viewpoint, setViewpoint] = useState<Viewpoint>(initialView?.viewpoint ?? 'corner');
+  const restored = useRef(initialView);
   const [allFloors, setAllFloors] = useState(true);
   const [cut, setCut] = useState(1.2);
   const [resets, setResets] = useState(0);
@@ -89,6 +121,8 @@ export function Viewport3D({
   const look = useRef<{ x: number; y: number } | null>(null);
   const colours = useTokens();
   const picker = useRef<PlanPoint>(null);
+  const probe = useRef<() => Camera>(null);
+  const [realistic, setRealistic] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const [choice, setChoice] = useState<QualityChoice>(savedQuality);
   const [detected] = useState(detectQuality);
@@ -97,6 +131,22 @@ export function Viewport3D({
   const settings = project.renderSettings;
 
   const walking = mode === 'walk';
+
+  const takeRestore = () => {
+    const saved = restored.current;
+    restored.current = undefined;
+    if (!saved?.position || !saved.target || saved.mode !== mode) return undefined;
+    const { position: p, target: t } = saved;
+    return {
+      position: [p.x, p.z, p.y] as [number, number, number],
+      target: [t.x, t.z, t.y] as [number, number, number],
+      zoom: saved.zoom ?? 1,
+    };
+  };
+  const moved = ({ position, target, zoom }: Pose) => {
+    const plan = ([x, y, z]: [number, number, number]) => ({ x, y: z, z: y });
+    onViewChange({ mode, viewpoint, position: plan(position), target: plan(target), zoom });
+  };
   // Walking needs every floor, so that stairs lead somewhere.
   const { parts, current, floors, opened } = useModel(project, floorId, {
     mode,
@@ -104,7 +154,29 @@ export function Viewport3D({
     cutHeight: cut,
   });
   const bounds = useMemo(() => boundsOf(parts), [parts]);
+  // Views that open the home up, or show one floor alone, have no roof.
+  useEffect(
+    () => onRoofShown(!opened && (allFloors || walking)),
+    [onRoofShown, opened, allFloors, walking],
+  );
   const lamps = useMemo(() => lampsIn(floors, walking), [floors, walking]);
+
+  const liveCamera = useCallback(() => probe.current?.(), []);
+  const roofShown = parts.some((p) => p.kind === 'roof');
+  const photoView = useMemo<PhotoView>(() => {
+    const shown = new Set(floors.map((f) => f.id));
+    return {
+      floors,
+      inside: walking,
+      scene: {
+        ceilings: !opened,
+        overhead: !opened,
+        roof: roofShown,
+        show: (f) => shown.has(f.id),
+        cut: mode === 'cutaway' ? { floorId: current.id, height: cut } : undefined,
+      },
+    };
+  }, [floors, walking, opened, roofShown, mode, current.id, cut]);
 
   const savePicture = () => {
     const canvas = host.current?.querySelector('canvas');
@@ -214,7 +286,7 @@ export function Viewport3D({
             </option>
           ))}
         </select>
-        {!walking && mode !== 'top' && (
+        {!walking && mode !== 'top' && mode !== 'isometric' && (
           <select
             aria-label="Viewpoint"
             className={select}
@@ -266,6 +338,14 @@ export function Viewport3D({
           <option value="medium">Quality: medium</option>
           <option value="high">Quality: high</option>
         </select>
+        <Button
+          variant={realistic ? 'primary' : 'outline'}
+          className="shrink-0"
+          aria-pressed={realistic}
+          onClick={() => setRealistic((on) => !on)}
+        >
+          Realistic
+        </Button>
         <Button variant="ghost" onClick={savePicture}>
           Save picture
         </Button>
@@ -342,7 +422,7 @@ export function Viewport3D({
           key={quality}
           frameloop="demand"
           dpr={[1, level.dpr]}
-          shadows={level.shadowMap > 0}
+          shadows={level.shadowMap > 0 ? 'percentage' : false}
           gl={{ preserveDrawingBuffer: true }}
           onPointerMissed={() => onSelect(new Set())}
         >
@@ -356,6 +436,7 @@ export function Viewport3D({
             lamps={lamps}
           />
           <Picker ref={picker} />
+          <CameraProbe ref={probe} />
           {level.ao && <AmbientOcclusion />}
           {parts.map((part) => (
             <PartMesh
@@ -391,6 +472,8 @@ export function Viewport3D({
             />
           ) : (
             <CameraRig
+              restore={takeRestore}
+              onMoved={moved}
               ref={camera}
               mode={mode}
               viewpoint={viewpoint}
@@ -399,6 +482,9 @@ export function Viewport3D({
             />
           )}
         </Canvas>
+        {realistic && parts.length > 0 && (
+          <RealisticView project={project} view={photoView} camera={liveCamera} />
+        )}
         {parts.length === 0 && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center text-ink-muted">
             There are no walls yet. Draw them in the 2D plan and they appear here.

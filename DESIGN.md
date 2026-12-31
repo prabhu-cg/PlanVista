@@ -92,3 +92,12 @@ clash is a dashed danger outline listed under Checks. Room names take priority o
 Every dropdown shares one chevron (`global.css`). Import is a numbered five-step flow; its
 review is the editor with the drawing underneath, a tinted banner holding the two decisions,
 and dashed ochre outlines on anything recognition was unsure of.
+
+**Projects** are cards in a grid: a thumbnail drawn from the plan on white in both themes, then
+name, dimensions and one **More actions** button that lists every action. Delete asks in place.
+
+**New project** is a drawer from the right, opened over whatever page you are on (`/app/new` links to it from the website), with the
+create button pinned at its foot.
+
+**Export** is one native dialog with a section per kind of file. Each button names its format;
+progress with Cancel stays pinned at the top, and the result is a sentence.

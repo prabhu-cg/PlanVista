@@ -5,16 +5,39 @@ Imagine. Design. Build.
 A browser-based 2D-to-3D home design tool. Local-first: projects are stored in the
 browser's IndexedDB, with no account or server.
 
-**Current state: Phase 5 (interior design studio).** You can draw or import a plan, see it in
-3D, furnish and style each room, and set the light. Export, sharing and photorealistic
-rendering are not built, and the website says so.
+**Current state: Phase 6 (projects, storage and export).** You can draw or import a plan, see it
+in 3D, furnish and style it, manage several projects, and export plans, 3D models, a walkthrough
+video or a backup file. Share links are not built, and the website says so.
+
+## Projects and export
+
+The project list shows a card for each, with a drawing of the plan, its size and last change.
+**More actions** holds open, rename, duplicate, export, delete and settings, and there is
+**Import a project**. Settings covers name, units,
+ceiling heights, dimensions and browser storage.
+
+**Export** (in the editor or the list):
+
+- Floor plan as PNG or JPEG, or a PDF report with scaled plans and schedules.
+- 3D model as GLB, glTF or OBJ.
+- A walkthrough video, 720p or 1080p: a look from outside, then room to room through the doors.
+- A `.planvista` project file, for backup or another computer.
+
+Format limitations are listed in [src/export/README.md](src/export/README.md); saving and
+recovery in [src/storage/README.md](src/storage/README.md).
+
+## Floors and stairs
+
+**Add floor** (`+` in the editor) can copy the walls below and connect the two with a staircase,
+placed in a hall or living room with clear floor at both ends. The **Duplex house** starter plan
+has both floors and the stairs ready, and **Multi-storey house** stacks 3 to 10.
 
 ## 3D model
 
 Switch between **2D plan** and **3D model** at the top of the editor. Both show the same
 project, with one selection and one undo history.
 
-- **Views:** dollhouse, perspective, orthographic, top down, cutaway and walk through.
+- **Views:** dollhouse, perspective, orthographic, isometric, top down, cutaway and walk through.
 - **Camera:** drag to orbit, right-drag to pan, scroll to zoom. With the model focused,
   left/right turn, `+`/`-` zoom and `0` resets. Walking uses `W A S D` and the arrows.
 - **Editing:** select a wall, floor, door, window or stair to change its size, position,
@@ -40,7 +63,9 @@ rectangle instead; walls, doors and stairs are edited by value in 3D, not dragge
 - **Light and picture:** time of day, exposure, shadows, field of view, a quality setting
   (auto, low, medium, high) and **Save picture**.
 
-It is a real-time view, not a photorealistic renderer. Lamps cast no shadows.
+It is a real-time view, and lamps cast no shadows. **Realistic** path-traces the view while
+the camera rests and offers it as a download. It keeps the graphics chip busy, can stay grainy
+indoors, and furniture remains simple models.
 
 ### Asset licences
 

@@ -8,11 +8,9 @@ const pages = [
   '/pricing',
   '/about',
   '/support',
-  '/sign-in',
   '/privacy',
   '/terms',
   '/app',
-  '/app/new',
   '/nowhere',
 ];
 

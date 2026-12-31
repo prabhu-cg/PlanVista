@@ -1,12 +1,26 @@
 import { scrollKey } from '@/shared/hooks/scrollKey';
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { buttonClass } from '@/design-system/button-class';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { Button } from '@/design-system/Button';
 import { Logo } from '@/design-system/Logo';
 import { ThemeToggle } from '@/design-system/ThemeToggle';
+import { NewProjectDrawer } from './NewProject';
+import type { AppActions } from './app-actions';
 
 export function AppLayout() {
   // The editor is a fixed-height workspace; other screens scroll normally.
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const navigate = useNavigate();
+  // The panel belongs to the page it was opened over, so leaving that page closes it.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  // /app/new is how the website links straight to it.
+  const linked = pathname === '/app/new';
+  const creating = linked || openAt === key;
+  const newProject = () => setOpenAt(key);
+  const close = () => {
+    setOpenAt(null);
+    if (linked) void navigate('/app', { replace: true });
+  };
   const workspace = pathname.startsWith('/app/editor/') || pathname === '/app/import';
   return (
     <div className={`flex flex-col bg-background text-sm ${workspace ? 'h-dvh' : 'min-h-screen'}`}>
@@ -30,15 +44,14 @@ export function AppLayout() {
           <ThemeToggle />
           {/* The editor needs the height, so small screens drop this there. */}
           <span className={workspace ? 'hidden sm:block' : ''}>
-            <Link to="/app/new" className={buttonClass()}>
-              New project
-            </Link>
+            <Button onClick={newProject}>New project</Button>
           </span>
         </div>
       </header>
       <main id="main" className="flex min-h-0 flex-1 flex-col">
-        <Outlet />
+        <Outlet context={{ newProject } satisfies AppActions} />
       </main>
+      {creating && <NewProjectDrawer onClose={close} />}
       <ScrollRestoration getKey={scrollKey} />
     </div>
   );

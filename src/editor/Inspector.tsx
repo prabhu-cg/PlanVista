@@ -41,6 +41,8 @@ export interface InspectorProps {
   tool: Tool;
   /** The 3D model is showing, so its own settings belong here. */
   modelling: boolean;
+  /** The 3D view in front shows the roof. */
+  roofed: boolean;
   selection: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>) => void;
   /** Returns why a change was refused, or null when it was applied. */
@@ -264,7 +266,7 @@ function RoofPanel({ project, units, applyProject }: InspectorProps & { units: U
             }}
           />
           <p className="text-xs text-ink-muted">
-            Shown in the perspective, orthographic and walk views.
+            Shown in the perspective, orthographic, isometric and walk views.
             {pitched &&
               ' It follows the top floor’s outline. Angled walls with an inward corner get a rectangle instead.'}
           </p>
@@ -660,7 +662,7 @@ function Selected(props: InspectorProps & { id: string }) {
 }
 
 export function Inspector(props: InspectorProps) {
-  const { floor, project, selection, onSelect, apply, issues, tool, modelling } = props;
+  const { floor, project, selection, onSelect, apply, issues, tool, modelling, roofed } = props;
   const units = project.units;
   const [first] = selection;
   const select = (id: string) => onSelect(new Set([id]));
@@ -720,7 +722,7 @@ export function Inspector(props: InspectorProps) {
             apply={apply}
             applyProject={props.applyProject}
           />
-          <RoofPanel {...props} units={units} />
+          {roofed && <RoofPanel {...props} units={units} />}
         </>
       )}
 

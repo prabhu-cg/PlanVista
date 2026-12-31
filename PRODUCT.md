@@ -25,13 +25,16 @@ device.
 ## Capabilities and Constraints
 
 - Built today: projects with multiple floors; a 2D floor-plan editor with walls, rooms, doors,
-  windows, dimensions, notes, metric and imperial units, five starter plans, and import from
+  windows, dimensions, notes, metric and imperial units, starter plans including a duplex and a multi-storey house, and import from
   PNG, JPG and PDF drawings with review and correction, and a 3D model of the plan with
   dollhouse, cutaway and walkthrough views, stairs and basic roofs; and an interior studio with a
   CC0 furniture library, textured materials, seven room styles, daylight and room lighting.
-- Partly built: rendering is the live 3D view saved as a PNG. There is no photorealistic or
-  offline rendering; don't claim it.
-- Not built: SVG and DXF import, export and sharing. Label each "Planned" wherever it is shown.
+- Also built: a project list with thumbnails, rename, duplicate, settings and delete; autosave
+  with recovery; export to PNG, JPEG, PDF, GLB, glTF and OBJ; a walkthrough video; and project
+  files to back up or move a project.
+- Partly built: rendering is the live 3D view saved as a PNG or filmed. There is no
+  offline rendering. A path-traced still of the current view exists; don't call it a photograph. Sharing means sending an exported file.
+- Not built: SVG and DXF import or export, and share links. Label each "Planned" wherever shown.
 - No accounts, no database, no paid APIs or services.
 - Pro plan price and contents are undecided.
 
