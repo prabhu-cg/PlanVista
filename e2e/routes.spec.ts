@@ -1,0 +1,68 @@
+import { expect, test, type Page } from '@playwright/test';
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const fitsViewport = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+const routes: [string, string][] = [
+  ['/', 'Draw the plan. Stand inside the home.'],
+  ['/features', 'What PlanVista does'],
+  ['/how-it-works', 'From a flat drawing to a room you can picture'],
+  ['/pricing', 'Free to start, with a Pro plan to come'],
+  ['/about', 'About PlanVista'],
+  ['/privacy', 'Privacy policy'],
+  ['/terms', 'Terms and conditions'],
+  ['/app', 'Projects'],
+  ['/app/new', 'New project'],
+  ['/app/editor/unknown', 'Can’t open this project'],
+  ['/nowhere', 'Page not found'],
+];
+
+for (const [path, heading] of routes) {
+  test(`direct navigation to ${path}`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    expect(await fitsViewport(page)).toBe(true);
+    // An unknown project is reported to the console on purpose.
+    expect(errors.filter((e) => !e.includes('Open project'))).toEqual([]);
+  });
+}
+
+test('a project survives reload, can be changed and deleted', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/app/new');
+  await page.getByLabel('Project name').fill('Lake house');
+  await page.getByLabel('Number of floors').fill('2');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/app\/editor\/[\w-]+$/);
+
+  await page.getByRole('button', { name: 'Add floor' }).click();
+  await expect(page.getByRole('button', { name: 'Floor 2' })).toBeVisible();
+  await page.getByLabel('Project name').fill('Lake cabin');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lake cabin' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Floor 2' })).toBeVisible();
+  expect(await fitsViewport(page)).toBe(true);
+
+  await page.getByRole('navigation', { name: 'Application' }).getByRole('link').click();
+  await page.getByRole('button', { name: 'Delete Lake cabin' }).click();
+  await page.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the sample plan lowers to a measured floor plan', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('slider').fill('0');
+  await expect(page.getByText('33.8 m²')).toBeVisible();
+});

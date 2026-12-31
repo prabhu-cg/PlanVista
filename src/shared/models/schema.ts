@@ -1,0 +1,138 @@
+/** Runtime validation for the contracts in types.ts. Anything read from disk passes through here. */
+import { z } from 'zod';
+import { wallLength } from '@/geometry/measure';
+import type { Floor, Project } from './types';
+
+const id = z.string().min(1);
+const length = z.number().finite().positive();
+const coordinate = z.number().finite();
+const point = z.object({ x: coordinate, y: coordinate });
+const point3 = point.extend({ z: coordinate });
+
+const wall = z.object({
+  id,
+  start: point,
+  end: point,
+  thickness: length,
+  height: length,
+  materialId: id.optional(),
+});
+
+const room = z.object({
+  id,
+  name: z.string().min(1),
+  type: z.enum(['living', 'bedroom', 'kitchen', 'bathroom', 'dining', 'study', 'hallway', 'other']),
+  wallIds: z.array(id),
+  polygon: z.array(point).min(3),
+  floorMaterialId: id.optional(),
+});
+
+const openingBase = {
+  id,
+  wallId: id,
+  offset: z.number().finite().min(0),
+  width: length,
+  height: length,
+  sillHeight: z.number().finite().min(0),
+};
+
+const opening = z.discriminatedUnion('kind', [
+  z.object({
+    ...openingBase,
+    kind: z.literal('door'),
+    hinge: z.enum(['start', 'end']),
+    swing: z.enum(['inward', 'outward']),
+  }),
+  z.object({
+    ...openingBase,
+    kind: z.literal('window'),
+    style: z.enum(['fixed', 'casement', 'sliding']),
+  }),
+]);
+
+const furniture = z.object({
+  id,
+  roomId: id.optional(),
+  catalogueKey: z.string().min(1),
+  name: z.string().min(1),
+  position: point3,
+  rotation: coordinate,
+  size: z.object({ width: length, depth: length, height: length }),
+  materialId: id.optional(),
+});
+
+export const floorSchema: z.ZodType<Floor> = z
+  .object({
+    id,
+    name: z.string().min(1),
+    level: z.number().int(),
+    elevation: coordinate,
+    ceilingHeight: length,
+    walls: z.array(wall),
+    rooms: z.array(room),
+    openings: z.array(opening),
+    furniture: z.array(furniture),
+  })
+  .superRefine((floor, ctx) => {
+    const walls = new Map(floor.walls.map((w) => [w.id, w]));
+    floor.openings.forEach((o, index) => {
+      const host = walls.get(o.wallId);
+      const path = ['openings', index];
+      if (!host) {
+        ctx.addIssue({ code: 'custom', path, message: 'Opening refers to a missing wall' });
+      } else if (o.offset + o.width > wallLength(host) + 0.5) {
+        ctx.addIssue({ code: 'custom', path, message: 'Opening does not fit within its wall' });
+      }
+    });
+    floor.rooms.forEach((r, index) => {
+      if (r.wallIds.some((wallId) => !walls.has(wallId))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rooms', index],
+          message: 'Room refers to a missing wall',
+        });
+      }
+    });
+  });
+
+export const projectNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a project name.')
+  .max(80, 'Use 80 characters or fewer.');
+
+export const projectSchema: z.ZodType<Project> = z.object({
+  id,
+  schemaVersion: z.literal(1),
+  name: projectNameSchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  floors: z.array(floorSchema).min(1),
+  materials: z.array(
+    z.object({
+      id,
+      name: z.string().min(1),
+      category: z.enum(['paint', 'wood', 'tile', 'stone', 'fabric', 'metal', 'glass', 'other']),
+      color: z.string().regex(/^#[0-9a-f]{6}$/i),
+      roughness: z.number().min(0).max(1),
+      metalness: z.number().min(0).max(1),
+    }),
+  ),
+  cameras: z.array(
+    z.object({
+      id,
+      name: z.string().min(1),
+      floorId: id,
+      position: point3,
+      target: point3,
+      fieldOfView: z.number().min(10).max(120),
+    }),
+  ),
+  renderSettings: z.object({
+    quality: z.enum(['draft', 'standard', 'high']),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    timeOfDay: z.number().min(0).max(24),
+    shadows: z.boolean(),
+  }),
+});

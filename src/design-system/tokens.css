@@ -1,0 +1,28 @@
+/*
+ * The only place colours, fonts and radii are defined. Tailwind's default palette is
+ * cleared so that classes such as `bg-red-500` do not exist.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #142033;
+  --color-graphite: #4a5870;
+  --color-rule: #c9d2de;
+  --color-control: #74839a;
+  --color-blueprint: #1f4fb2;
+  --color-blueprint-deep: #173c89;
+  --color-blueprint-mid: #6f8fd0;
+  --color-blueprint-wash: #e3eaf8;
+  --color-oak: #b98a4e;
+  --color-oak-wash: #f0e4d3;
+  --color-danger: #b42318;
+  --color-success: #1f7a4d;
+
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
