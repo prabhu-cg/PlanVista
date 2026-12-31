@@ -17,11 +17,15 @@ const features: [string, string, Availability][] = [
     'Walls, openings, floors, stairs and roofs in 3D, built from the plan’s measurements.',
     'available',
   ],
-  ['Interior design studio', 'Furnish rooms and try paints, woods, tiles and fabrics.', 'planned'],
+  [
+    'Interior design studio',
+    'Furnish rooms from a library, start from seven styles and try paints, woods, tiles and fabrics.',
+    'available',
+  ],
   [
     'Realistic rendering',
-    'Make lit still images of a room, with the sun where you set it.',
-    'planned',
+    'Live 3D with sun shadows and room lights, saved as a PNG. Not photorealistic.',
+    'partial',
   ],
   ['Interactive walkthrough', 'Move through the home at eye height.', 'available'],
   [

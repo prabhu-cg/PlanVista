@@ -5,20 +5,23 @@ application.
 
 ## Modules (`src/`)
 
-| Module                                      | Responsibility                                      | State       |
-| ------------------------------------------- | --------------------------------------------------- | ----------- |
-| `app`                                       | Entry, routes, configuration, error screens         | In use      |
-| `marketing`                                 | Public pages                                        | In use      |
-| `dashboard`                                 | Application shell, project list, new project        | In use      |
-| `editor`                                    | Workspace: toolbar, tool rail, inspector, save      | In use      |
-| `floorplan`                                 | SVG canvas, pointer handling, starter templates     | In use      |
-| `geometry`                                  | The floor-plan engine. No UI, no storage            | In use      |
-| `import`                                    | Drawing import and recognition                      | In use      |
-| `storage`                                   | Dexie database, projects and drawing assets         | In use      |
-| `shared`                                    | Data contracts, units, errors, notifications        | In use      |
-| `design-system`                             | Tokens, global styles, base components              | In use      |
-| `three-d`                                   | 3D generation from the model, viewport, walkthrough | Built       |
-| `interior`, `assets`, `rendering`, `export` | See each README                                     | Not started |
+| Module          | Responsibility                                       | State       |
+| --------------- | ---------------------------------------------------- | ----------- |
+| `app`           | Entry, routes, configuration, error screens          | In use      |
+| `marketing`     | Public pages                                         | In use      |
+| `dashboard`     | Application shell, project list, new project         | In use      |
+| `editor`        | Workspace: toolbar, tool rail, inspector, save       | In use      |
+| `floorplan`     | SVG canvas, pointer handling, starter templates      | In use      |
+| `geometry`      | The floor-plan engine. No UI, no storage             | In use      |
+| `import`        | Drawing import and recognition                       | In use      |
+| `storage`       | Dexie database, projects and drawing assets          | In use      |
+| `shared`        | Data contracts, units, errors, notifications         | In use      |
+| `design-system` | Tokens, global styles, base components               | In use      |
+| `three-d`       | 3D generation from the model, viewport, walkthrough  | Built       |
+| `assets`        | Furniture catalogue, parametric parts, library panel | In use      |
+| `interior`      | Room styles, layout rules, assistant interface       | In use      |
+| `rendering`     | Furniture objects, textures, lighting, quality       | In use      |
+| `export`        | See its README                                       | Not started |
 
 ESLint enforces that marketing and application code don't import each other, and that
 `shared`, `geometry` and `design-system` don't import feature modules.
@@ -138,7 +141,26 @@ object identity in the store, so its meshes are reused and only edited floors ar
 - `Floor.stairs`, `Project.roof`, `hidden` and opening finishes are optional fields, so
   existing projects need no migration.
 
+## Interior and rendering
+
+- Furniture is data (`Floor.furniture`): a catalogue key, position, turn, size and optional
+  finish. Placement, snapping and clash checks are pure functions in `geometry/furniture.ts`.
+- Catalogue items are either downloaded CC0 models or boxes and cylinders built in code
+  (`assets/parts.ts`), where no suitable model was found. Models are scaled to the item's size.
+- Styles choose real finishes and catalogue items; `interior/arrange.ts` places them by rules.
+- `interior/assistant.ts` is the seam for a future AI. A proposal holds only finishes and
+  furniture, so it cannot express a change to walls, doors or windows, and nothing is applied
+  until the person asks. No AI is used today.
+- Lighting is a sun from the time of day, a generated studio environment, and point lights for
+  rooms and lamps. Ambient occlusion (GTAO) runs at high quality only.
+- `three` is held at 0.187: 0.188 removed the WebGL ambient occlusion pass.
+
 ## Known limits
+
+- Room lamps cast no shadows, so light can pass through walls into the next room.
+- Layout rules cover common rectangular rooms. In a tight or odd-shaped room some pieces are
+  left out rather than placed badly.
+- Clash checks compare footprints and heights, not the exact shape of a model.
 
 - Painter's-order sorting in the homepage drawing is adequate for the sample home only. The
   editor's 3D view will use Three.js.

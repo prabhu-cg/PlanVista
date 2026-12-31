@@ -56,7 +56,7 @@ function Palette() {
         ))}
       </ul>
       <figcaption className="mt-3 text-sm text-ink-muted">
-        An illustrative set of finishes. The interior studio is planned.
+        A few of the kinds of finish in the interior studio.
       </figcaption>
     </figure>
   );
@@ -99,7 +99,7 @@ export function UseCases() {
       id="use-cases"
       ground="desk"
       title="Who it’s for"
-      intro="Four ways people will use it. The drawings come from one sample flat; Furnishing, rendering and sharing are planned."
+      intro="Four ways people will use it. The drawings come from one sample flat; Sharing and photorealistic images are not available yet."
     >
       <div className="space-y-16 md:space-y-24">
         {cases.map((item, index) => (

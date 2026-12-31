@@ -20,7 +20,7 @@ const steps: [string, string, Availability][] = [
   [
     'Furnish, style and visualise',
     'Add furniture, choose materials and look around before anything is bought or built.',
-    'planned',
+    'available',
   ],
 ];
 
@@ -32,7 +32,7 @@ export function HowItWorks({ as }: SectionProps) {
       as={as}
       ground="desk"
       title="Four steps from drawing to home"
-      intro="The workflow PlanVista is being built around. The first three steps work today; furnishing is still to come."
+      intro="The workflow PlanVista is being built around. All four steps work today."
     >
       <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([title, body, status], index) => (

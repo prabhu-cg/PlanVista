@@ -1,6 +1,6 @@
 /** Straight flights of stairs, and keeping floors stacked on one another. */
 import { AppError } from '@/shared/errors/app-error';
-import { createFloor, SLAB_M } from '@/shared/models/factory';
+import { createFloor, SLAB_M, floorName } from '@/shared/models/factory';
 import { deriveFloor } from './derive';
 import type { Floor, Point, Project, Stair } from '@/shared/models/types';
 import { pointInPolygon } from './polygon';
@@ -319,4 +319,24 @@ export function setCeiling(floor: Floor, ceilingHeight: number): Floor {
       Math.abs(w.height - floor.ceilingHeight) < 1e-6 ? { ...w, height: ceilingHeight } : w,
     ),
   };
+}
+
+/**
+ * Takes an upper floor out, moving the ones above it down. Floors still carrying their
+ * automatic name are renumbered; renamed ones keep their name. The ground floor stays.
+ */
+export function removeFloor(project: Project, floorId: string): Project {
+  const gone = project.floors.find((f) => f.id === floorId);
+  if (!gone || gone.level <= 0) return project;
+  return restack({
+    ...project,
+    floors: project.floors
+      .filter((f) => f.id !== floorId)
+      .map((f) => {
+        if (f.level < gone.level) return f;
+        const level = f.level - 1;
+        const name = f.name === floorName(f.level) ? floorName(level) : f.name;
+        return { ...f, level, name };
+      }),
+  });
 }

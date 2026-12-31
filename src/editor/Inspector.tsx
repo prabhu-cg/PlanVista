@@ -21,7 +21,8 @@ import type { Tool } from '@/floorplan/tools';
 import type { Floor, Opening, Project, Roof, RoomType, Stair } from '@/shared/models/types';
 import { materialOptions, withMaterial } from '@/three-d/catalogue';
 import { formatArea, formatLength, parseLength, type Units } from '@/shared/units';
-import { LengthInput, SelectInput, TextInput } from './fields';
+import { FurniturePanel, GroupActions, LightPanel, RoomDesign } from './DesignPanels';
+import { LengthInput, Panel, SelectInput, TextInput } from './fields';
 
 const roomTypes: [RoomType, string][] = [
   ['living', 'Living'],
@@ -38,6 +39,8 @@ export interface InspectorProps {
   project: Project;
   floor: Floor;
   tool: Tool;
+  /** The 3D model is showing, so its own settings belong here. */
+  modelling: boolean;
   selection: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>) => void;
   /** Returns why a change was refused, or null when it was applied. */
@@ -50,15 +53,6 @@ export interface InspectorProps {
   issues: Issue[];
   /** Shown above everything else, for the import review. */
   lead?: ReactNode;
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3 border-b border-hairline p-4">
-      <h2 className="!font-sans text-sm !font-semibold !tracking-normal">{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -346,59 +340,78 @@ function Selected(props: InspectorProps & { id: string }) {
     if (!room) return null;
     const size = roomSize(room);
     return (
-      <Panel title="Room">
-        <TextInput
-          label="Name"
-          value={room.name}
-          onCommit={(name) => apply((f) => updateRoom(f, id, { name }))}
+      <>
+        <Panel title="Room">
+          <TextInput
+            label="Name"
+            value={room.name}
+            onCommit={(name) => apply((f) => updateRoom(f, id, { name }))}
+          />
+          <SelectInput
+            label="Use"
+            value={room.type}
+            options={roomTypes}
+            onChange={(type) => apply((f) => updateRoom(f, id, { type }))}
+          />
+          <Fact label="Area" value={formatArea(room.area, units)} />
+          {size ? (
+            <>
+              <LengthInput
+                label="Width"
+                units={units}
+                value={size.width}
+                onCommit={(v) => apply((f) => resizeRoom(f, id, v, size.depth))}
+              />
+              <LengthInput
+                label="Depth"
+                units={units}
+                value={size.depth}
+                onCommit={(v) => apply((f) => resizeRoom(f, id, size.width, v))}
+              />
+            </>
+          ) : (
+            <p className="text-xs text-ink-muted">Drag its walls to change this room’s shape.</p>
+          )}
+          <LengthInput
+            label="Ceiling"
+            units={units}
+            value={room.ceilingHeight ?? floor.ceilingHeight}
+            onCommit={(v) =>
+              apply((f) =>
+                updateRoom(f, id, { ceilingHeight: v === f.ceilingHeight ? undefined : v }),
+              )
+            }
+          />
+          <Visible
+            hidden={room.hidden}
+            onChange={(hidden) => apply((f) => updateRoom(f, id, { hidden }))}
+          />
+          <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
+        </Panel>
+        <RoomDesign
+          project={project}
+          floor={floor}
+          room={room}
+          apply={apply}
+          applyProject={applyProject}
         />
-        <SelectInput
-          label="Use"
-          value={room.type}
-          options={roomTypes}
-          onChange={(type) => apply((f) => updateRoom(f, id, { type }))}
-        />
-        <Fact label="Area" value={formatArea(room.area, units)} />
-        {size ? (
-          <>
-            <LengthInput
-              label="Width"
-              units={units}
-              value={size.width}
-              onCommit={(v) => apply((f) => resizeRoom(f, id, v, size.depth))}
-            />
-            <LengthInput
-              label="Depth"
-              units={units}
-              value={size.depth}
-              onCommit={(v) => apply((f) => resizeRoom(f, id, size.width, v))}
-            />
-          </>
-        ) : (
-          <p className="text-xs text-ink-muted">Drag its walls to change this room’s shape.</p>
-        )}
-        <LengthInput
-          label="Ceiling"
-          units={units}
-          value={room.ceilingHeight ?? floor.ceilingHeight}
-          onCommit={(v) =>
-            apply((f) =>
-              updateRoom(f, id, { ceilingHeight: v === f.ceilingHeight ? undefined : v }),
-            )
-          }
-        />
-        <Finish
-          {...finishProps}
-          label="Floor"
-          value={room.floorMaterialId}
-          change={(f, floorMaterialId) => updateRoom(f, id, { floorMaterialId })}
-        />
-        <Visible
-          hidden={room.hidden}
-          onChange={(hidden) => apply((f) => updateRoom(f, id, { hidden }))}
-        />
-        <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
-      </Panel>
+      </>
+    );
+  }
+
+  if (kind === 'furniture') {
+    const item = floor.furniture.find((f) => f.id === id);
+    if (!item) return null;
+    return (
+      <FurniturePanel
+        project={project}
+        floor={floor}
+        item={item}
+        units={units}
+        apply={apply}
+        applyProject={applyProject}
+        actions={<Actions onDelete={onDelete} onDuplicate={onDuplicate} />}
+      />
     );
   }
 
@@ -647,7 +660,7 @@ function Selected(props: InspectorProps & { id: string }) {
 }
 
 export function Inspector(props: InspectorProps) {
-  const { floor, project, selection, onSelect, apply, issues, tool } = props;
+  const { floor, project, selection, onSelect, apply, issues, tool, modelling } = props;
   const units = project.units;
   const [first] = selection;
   const select = (id: string) => onSelect(new Set([id]));
@@ -683,6 +696,7 @@ export function Inspector(props: InspectorProps) {
               )}
             </>
           )}
+          <GroupActions floor={floor} selection={selection} apply={apply} />
           <Actions onDelete={props.onDelete} onDuplicate={props.onDuplicate} />
         </Panel>
       ) : (
@@ -698,7 +712,17 @@ export function Inspector(props: InspectorProps) {
         </Panel>
       )}
 
-      {selection.size === 0 && <RoofPanel {...props} units={units} />}
+      {modelling && selection.size === 0 && (
+        <>
+          <LightPanel
+            project={project}
+            floor={floor}
+            apply={apply}
+            applyProject={props.applyProject}
+          />
+          <RoofPanel {...props} units={units} />
+        </>
+      )}
 
       <Panel title={issues.length ? `Checks (${issues.length})` : 'Checks'}>
         {issues.length === 0 ? (
@@ -757,6 +781,15 @@ export function Inspector(props: InspectorProps) {
           id: st.id,
           label: `Stairs ${i + 1}`,
           detail: formatLength(st.width, units),
+        }))}
+      />
+      <ItemList
+        title="Furniture"
+        onSelect={select}
+        items={floor.furniture.map((f) => ({
+          id: f.id,
+          label: f.name,
+          detail: floor.rooms.find((r) => r.id === f.roomId)?.name ?? '',
         }))}
       />
       <ItemList

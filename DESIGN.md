@@ -82,7 +82,12 @@ inspector and as dashed danger outlines on the plan, never by colour alone.
 **3D** is the same workspace with the canvas swapped, chosen by the amber segmented switch.
 The model sits on `background`; its colours are building finishes (`three-d/catalogue.ts`),
 not UI tokens. Selection in 3D repeats the plan's: amber fill with ochre edges, seen through
-walls.
+walls. A selected room keeps its finish with an amber tint, since its finish is what is being
+chosen.
+
+**Furnishing** adds a library column left of the canvas (an overlay on small screens). On the
+plan, items are card-filled outlines with a heavier front edge; ceiling pieces are dashed, and a
+clash is a dashed danger outline listed under Checks. Room names take priority over item names.
 
 Every dropdown shares one chevron (`global.css`). Import is a numbered five-step flow; its
 review is the editor with the drawing underneath, a tinted banner holding the two decisions,

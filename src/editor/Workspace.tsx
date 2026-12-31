@@ -1,4 +1,17 @@
-import { floorAbove } from '@/geometry/stairs';
+import { findAsset } from '@/assets/catalogue';
+import { LibraryPanel } from '@/assets/LibraryPanel';
+import {
+  addFurniture,
+  clashes,
+  dropFurniture,
+  expandGroups,
+  roomAt,
+  rotateFurniture,
+  updateFurniture,
+} from '@/geometry/furniture';
+import { labelPoint } from '@/geometry/polygon';
+import { floorAbove, removeFloor } from '@/geometry/stairs';
+import { freeSpot } from '@/interior/arrange';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Canvas } from '@/floorplan/Canvas';
@@ -12,7 +25,7 @@ import {
   type Clipboard,
 } from '@/geometry/operations';
 import { validateFloor } from '@/geometry/validate';
-import { fitView, zoomAt, type View } from '@/geometry/view';
+import { fitView, toPlan, zoomAt, type View } from '@/geometry/view';
 import { toAppError } from '@/shared/errors/app-error';
 import { reportError } from '@/shared/errors/report-error';
 import { createFloor } from '@/shared/models/factory';
@@ -129,6 +142,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   const [message, setMessage] = useState('');
   const [cursor, setCursor] = useState<Point | null>(null);
   const [panel, setPanel] = useState(false);
+  const [library, setLibrary] = useState(false);
   const [clipboard, setClipboard] = useState<Clipboard | null>(null);
   const size = useRef({ width: 0, height: 0 });
   const fitted = useRef<string>(undefined);
@@ -156,6 +170,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
         floor.dimensions,
         floor.annotations,
         floor.stairs ?? [],
+        floor.furniture,
       ].some((list) => list.some((item) => item.id === id)),
     ),
   );
@@ -226,6 +241,43 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   };
   const duplicate = () => selection.size && paste(copyItems(floor, selection));
 
+  const select = (ids: ReadonlySet<string>) => setSelected(expandGroups(floor, ids));
+
+  /** Adds a library item where it was dropped, or in a clear spot of the room in hand. */
+  const place = (key: string, at?: Point) => {
+    const asset = findAsset(key);
+    if (!asset) return;
+    let id = '';
+    const failed = apply((f) => {
+      let result;
+      if (at) {
+        result = dropFurniture(f, asset, at);
+      } else {
+        const middle = toPlan(view, {
+          x: size.current.width / 2,
+          y: size.current.height / 2,
+        });
+        const room =
+          f.rooms.find((r) => selection.has(r.id)) ??
+          (modelling ? undefined : roomAt(f, middle)) ??
+          [...f.rooms].sort((a, b) => b.area - a.area)[0];
+        const spot = room && freeSpot(f, room.id, asset);
+        result = addFurniture(
+          f,
+          asset,
+          spot?.position ?? (room ? labelPoint(room.polygon) : middle),
+          spot?.rotation,
+        );
+      }
+      id = result.id;
+      return result.floor;
+    });
+    if (failed === null) {
+      setSelected(new Set([id]));
+      setTool('select');
+    }
+  };
+
   const zoom = (factor: number) =>
     setView((v) => zoomAt(v, { x: size.current.width / 2, y: size.current.height / 2 }, factor));
 
@@ -245,6 +297,16 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
     setSelected(new Set());
     fitted.current = next.id;
     fit(next);
+  };
+
+  const deleteFloor = () => {
+    const below = project.floors
+      .filter((f) => f.level < floor.level)
+      .sort((a, b) => b.level - a.level)[0];
+    if (!below) return;
+    store.update((p) => removeFloor(p, floor.id));
+    switchFloor(below.id);
+    setMessage(`${floor.name} deleted. Undo brings it back.`);
   };
 
   const onKey = (event: globalThis.KeyboardEvent) => {
@@ -267,6 +329,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
               ...floor.dimensions,
               ...floor.annotations,
               ...(floor.stairs ?? []),
+              ...floor.furniture,
             ].map((i) => i.id),
           ),
         );
@@ -276,6 +339,12 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
     if (event.altKey) return;
     if (key === 'delete' || key === 'backspace') return (done(), remove());
     if (key === 'escape') return selection.size ? setSelected(new Set()) : setTool('select');
+    if (key === 'f') return (done(), setLibrary((v) => !v));
+    // [ and ] turn furniture: 15°, or 90° with Shift.
+    if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
+      const degrees = (event.shiftKey ? 90 : 15) * (event.code === 'BracketLeft' ? -1 : 1);
+      return (done(), void apply((f) => rotateFurniture(f, selection, degrees)));
+    }
     // The rest are drawing keys, which mean nothing to the model.
     if (modelling) return;
     if (key === 'g') return setGrid((v) => !v);
@@ -316,8 +385,11 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   }, []);
 
   const hint = tools.find((t) => t.id === tool)?.hint;
-  const issues = validateFloor(floor);
-  const select =
+  const issues = [
+    ...validateFloor(floor),
+    ...clashes(floor).map((c) => ({ ...c, severity: 'warning' as const })),
+  ];
+  const selectClass =
     'min-h-9 shrink-0 rounded-input border border-control bg-card px-2 text-ink-strong';
 
   return (
@@ -359,7 +431,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           <Group label="Floors">
             <select
               aria-label="Floor"
-              className={select}
+              className={selectClass}
               value={floor.id}
               onChange={(e) => switchFloor(e.target.value)}
             >
@@ -375,6 +447,25 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
               onClick={() => addFloor()}
               disabled={project.floors.length >= MAX_FLOORS}
             />
+            <ToolbarButton
+              icon="remove"
+              label="Delete floor"
+              onClick={deleteFloor}
+              disabled={floor.level <= 0}
+            />
+          </Group>
+          <Group label="Furnish">
+            <button
+              type="button"
+              aria-pressed={library}
+              aria-keyshortcuts="F"
+              title="Furniture library (F)"
+              onClick={() => setLibrary(!library)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-ink-strong hover:bg-sand aria-pressed:bg-primary-soft aria-pressed:text-primary-text"
+            >
+              <Icon name="sofa" />
+              Furniture
+            </button>
           </Group>
           <Group label="History">
             <ToolbarButton
@@ -484,7 +575,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           )}
           <select
             aria-label="Units"
-            className={select}
+            className={selectClass}
             value={units}
             onChange={(e) => store.update((p) => ({ ...p, units: e.target.value as Units }))}
           >
@@ -527,6 +618,10 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           </div>
         )}
 
+        {library && (
+          <LibraryPanel units={units} onPlace={place} onClose={() => setLibrary(false)} />
+        )}
+
         <div className="relative flex min-w-0 flex-1 flex-col">
           {modelling ? (
             <Suspense
@@ -540,7 +635,18 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
                 project={project}
                 floorId={floor.id}
                 selection={selection}
-                onSelect={setSelected}
+                onSelect={select}
+                onDropAsset={place}
+                onMoveItem={(floorId, id, position, rotation) =>
+                  store.updateFloor(floorId, (f) => {
+                    const item = f.furniture.find((i) => i.id === id);
+                    if (!item) return f;
+                    return updateFurniture(f, id, {
+                      position: { ...position, z: item.position.z },
+                      rotation,
+                    });
+                  })
+                }
               />
             </Suspense>
           ) : (
@@ -558,6 +664,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
                 snap={snap}
                 selection={selection}
                 onSelect={setSelected}
+                onDropAsset={place}
                 onCommit={(change) => apply(change) === null}
                 onMessage={setMessage}
                 onCursor={setCursor}
@@ -601,6 +708,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             project={project}
             floor={floor}
             tool={tool}
+            modelling={modelling}
             selection={selection}
             onSelect={setSelected}
             apply={apply}

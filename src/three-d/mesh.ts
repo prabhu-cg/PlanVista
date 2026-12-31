@@ -6,7 +6,8 @@ import type { MultiPolygon, Pair, Ring } from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
 import type { Point, Point3 } from '@/shared/models/types';
 
-export type Surface = 'interior' | 'exterior' | 'body';
+/** `room:<id>` faces take that room's own wall finish. */
+export type Surface = 'interior' | 'exterior' | 'body' | `room:${string}`;
 
 export interface Geometry {
   positions: number[];
@@ -44,10 +45,11 @@ export function shareVertices(regions: MultiPolygon[]): MultiPolygon[] {
 const at = (p: Point, z: number): Point3 => ({ x: p.x, y: p.y, z });
 
 export function createMesh() {
-  const faces: Record<Surface, { positions: number[]; normals: number[] }> = {
-    interior: { positions: [], normals: [] },
-    exterior: { positions: [], normals: [] },
-    body: { positions: [], normals: [] },
+  const faces = new Map<Surface, { positions: number[]; normals: number[] }>();
+  const facesFor = (surface: Surface) => {
+    let found = faces.get(surface);
+    if (!found) faces.set(surface, (found = { positions: [], normals: [] }));
+    return found;
   };
 
   /** Adds a triangle facing along `n` (plan x, plan y, up). */
@@ -62,8 +64,9 @@ export function createMesh() {
       (u[2] * v[0] - u[0] * v[2]) * facing[1] +
       (u[0] * v[1] - u[1] * v[0]) * facing[2];
     const size = Math.hypot(...facing) || 1;
-    faces[surface].positions.push(...p, ...(forward >= 0 ? [...q, ...r] : [...r, ...q]));
-    for (let i = 0; i < 3; i++) faces[surface].normals.push(...facing.map((k) => k / size));
+    const face = facesFor(surface);
+    face.positions.push(...p, ...(forward >= 0 ? [...q, ...r] : [...r, ...q]));
+    for (let i = 0; i < 3; i++) face.normals.push(...facing.map((k) => k / size));
   };
 
   const open = (ring: Ring) => {
@@ -156,8 +159,7 @@ export function createMesh() {
     },
     build(): Geometry {
       const geometry: Geometry = { positions: [], normals: [], groups: [] };
-      for (const surface of ['interior', 'exterior', 'body'] as const) {
-        const { positions, normals } = faces[surface];
+      for (const [surface, { positions, normals }] of faces) {
         if (!positions.length) continue;
         geometry.groups.push({
           surface,

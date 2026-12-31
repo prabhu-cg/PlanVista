@@ -23,15 +23,17 @@ export function useModel(
     const ordered = [...project.floors].sort((a, b) => a.level - b.level);
     const current = ordered.find((f) => f.id === floorId) ?? (ordered[0] as Floor);
     const opened = mode === 'dollhouse' || mode === 'top' || mode === 'cutaway';
-    const parts = ordered.flatMap((floor, i) => {
-      // Opened-up views never have a floor sitting on top of the one being looked at.
-      if (!allFloors && floor !== current) return [];
-      if (opened && floor.level > current.level) return [];
+    // Opened-up views never have a floor sitting on top of the one being looked at.
+    const floors = ordered.filter(
+      (floor) => (allFloors || floor === current) && !(opened && floor.level > current.level),
+    );
+    const parts = floors.flatMap((floor) => {
+      const i = ordered.indexOf(floor);
       const cut = mode === 'cutaway' && floor === current ? cutHeight : undefined;
       return floorParts(floor, ordered[i - 1], cut).filter((p) => !opened || p.kind !== 'ceiling');
     });
     const roof = !opened && allFloors ? generateRoof(project) : [];
-    return { parts: [...parts, ...roof], current };
+    return { parts: [...parts, ...roof], current, floors, opened };
   }, [project, floorId, mode, allFloors, cutHeight]);
 }
 

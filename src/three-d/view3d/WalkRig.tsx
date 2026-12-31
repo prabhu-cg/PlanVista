@@ -13,7 +13,7 @@ export interface Stance {
   z: number;
 }
 
-export function WalkRig({ stance, height }: { stance: Stance; height: number }) {
+export function WalkRig({ stance, height, fov }: { stance: Stance; height: number; fov: number }) {
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
   const invalidate = useThree((s) => s.invalidate);
@@ -28,11 +28,15 @@ export function WalkRig({ stance, height }: { stance: Stance; height: number }) 
 
   useEffect(() => {
     const camera = get().camera;
+    if (camera instanceof PerspectiveCamera && camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     camera.position.set(stance.at.x, height, stance.at.y);
     // A camera looks down its own -z, and plan y runs along world z.
     camera.rotation.set(stance.pitch, -stance.heading - Math.PI / 2, 0);
     invalidate();
-  }, [stance, height, get, invalidate]);
+  }, [stance, height, fov, get, invalidate]);
 
   return null;
 }

@@ -1,0 +1,442 @@
+[
+  {
+    "id": "sofa_02",
+    "type": "model",
+    "name": "Sofa 02",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/sofa_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 220128
+  },
+  {
+    "id": "sofa_03",
+    "type": "model",
+    "name": "Sofa 03",
+    "authors": ["Fran Calvente"],
+    "source": "https://polyhaven.com/a/sofa_03",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 401539
+  },
+  {
+    "id": "ArmChair_01",
+    "type": "model",
+    "name": "Arm Chair 01",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/ArmChair_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 350625
+  },
+  {
+    "id": "modern_arm_chair_01",
+    "type": "model",
+    "name": "Modern Arm Chair 01",
+    "authors": ["Vibrant Nordic"],
+    "source": "https://polyhaven.com/a/modern_arm_chair_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 487117
+  },
+  {
+    "id": "mid_century_lounge_chair",
+    "type": "model",
+    "name": "Mid Century Lounge Chair",
+    "authors": ["Kuutti Siitonen"],
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 346205
+  },
+  {
+    "id": "CoffeeTable_01",
+    "type": "model",
+    "name": "Coffee Table 01",
+    "authors": ["Fernando Quinn"],
+    "source": "https://polyhaven.com/a/CoffeeTable_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 605848
+  },
+  {
+    "id": "coffee_table_round_01",
+    "type": "model",
+    "name": "Coffee Table Round 01",
+    "authors": ["Ulan Cabanilla"],
+    "source": "https://polyhaven.com/a/coffee_table_round_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 264238
+  },
+  {
+    "id": "Ottoman_01",
+    "type": "model",
+    "name": "Ottoman 01",
+    "authors": ["Caspian Fortune"],
+    "source": "https://polyhaven.com/a/Ottoman_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 276006
+  },
+  {
+    "id": "modern_wooden_cabinet",
+    "type": "model",
+    "name": "Modern Wooden Cabinet",
+    "authors": ["Patrik Pangerl"],
+    "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 1317401
+  },
+  {
+    "id": "GothicBed_01",
+    "type": "model",
+    "name": "Gothic Bed 01",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/GothicBed_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 851525
+  },
+  {
+    "id": "ClassicNightstand_01",
+    "type": "model",
+    "name": "Classic Nightstand 01",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/ClassicNightstand_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 206112
+  },
+  {
+    "id": "painted_wooden_nightstand",
+    "type": "model",
+    "name": "Painted Wooden Nightstand",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/painted_wooden_nightstand",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 211521
+  },
+  {
+    "id": "electric_stove",
+    "type": "model",
+    "name": "Electric Stove",
+    "authors": ["Kuutti Siitonen"],
+    "source": "https://polyhaven.com/a/electric_stove",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 662287
+  },
+  {
+    "id": "dining_table",
+    "type": "model",
+    "name": "Dining Table",
+    "authors": ["Aron \u0141yczek"],
+    "source": "https://polyhaven.com/a/dining_table",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 245988
+  },
+  {
+    "id": "dining_chair_02",
+    "type": "model",
+    "name": "Dining Chair 02",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/dining_chair_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 691090
+  },
+  {
+    "id": "painted_wooden_bench",
+    "type": "model",
+    "name": "Painted Wooden Bench",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 190242
+  },
+  {
+    "id": "wooden_stool_01",
+    "type": "model",
+    "name": "Wooden Stool 01",
+    "authors": ["Kuutti Siitonen"],
+    "source": "https://polyhaven.com/a/wooden_stool_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 514034
+  },
+  {
+    "id": "metal_office_desk",
+    "type": "model",
+    "name": "Metal Office Desk",
+    "authors": ["Ulan Cabanilla"],
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 384469
+  },
+  {
+    "id": "drawer_cabinet",
+    "type": "model",
+    "name": "Drawer Cabinet",
+    "authors": ["Ulan Cabanilla"],
+    "source": "https://polyhaven.com/a/drawer_cabinet",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 929241
+  },
+  {
+    "id": "painted_wooden_cabinet",
+    "type": "model",
+    "name": "Painted Wooden Cabinet",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/painted_wooden_cabinet",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 268855
+  },
+  {
+    "id": "wooden_display_shelves_01",
+    "type": "model",
+    "name": "Wooden Display Shelves 01",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 242920
+  },
+  {
+    "id": "modern_ceiling_lamp_01",
+    "type": "model",
+    "name": "Modern Ceiling Lamp 01",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 258339
+  },
+  {
+    "id": "Chandelier_01",
+    "type": "model",
+    "name": "Chandelier 01",
+    "authors": ["Kirill Sannikov"],
+    "source": "https://polyhaven.com/a/Chandelier_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 1063084
+  },
+  {
+    "id": "desk_lamp_arm_01",
+    "type": "model",
+    "name": "Desk Lamp Arm 01",
+    "authors": ["Yann Kervran", "Kuutti Siitonen"],
+    "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 968256
+  },
+  {
+    "id": "potted_plant_02",
+    "type": "model",
+    "name": "Potted Plant 02",
+    "authors": ["Rico Cilliers"],
+    "source": "https://polyhaven.com/a/potted_plant_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 2142142
+  },
+  {
+    "id": "potted_plant_04",
+    "type": "model",
+    "name": "Potted Plant 04",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/potted_plant_04",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 459611
+  },
+  {
+    "id": "ceramic_vase_01",
+    "type": "model",
+    "name": "Ceramic Vase 01",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/ceramic_vase_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 336755
+  },
+  {
+    "id": "brass_vase_02",
+    "type": "model",
+    "name": "Brass Vase 02",
+    "authors": ["Rico Cilliers"],
+    "source": "https://polyhaven.com/a/brass_vase_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 326633
+  },
+  {
+    "id": "wall_clock",
+    "type": "model",
+    "name": "Wall Clock",
+    "authors": ["PierreB3D"],
+    "source": "https://polyhaven.com/a/wall_clock",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 303548
+  },
+  {
+    "id": "ornate_mirror_01",
+    "type": "model",
+    "name": "Ornate Mirror 01",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/ornate_mirror_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 491875
+  },
+  {
+    "id": "outdoor_table_chair_set_01",
+    "type": "model",
+    "name": "Outdoor Table Chair Set 01",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 750807
+  },
+  {
+    "id": "planter_box_02",
+    "type": "model",
+    "name": "Planter Box 02",
+    "authors": ["James Ray Cock"],
+    "source": "https://polyhaven.com/a/planter_box_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 569010
+  },
+  {
+    "id": "street_lamp_02",
+    "type": "model",
+    "name": "Street Lamp 02",
+    "authors": ["Josh Dean"],
+    "source": "https://polyhaven.com/a/street_lamp_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 675779
+  },
+  {
+    "id": "herringbone_parquet",
+    "type": "texture",
+    "name": "Herringbone Parquet",
+    "authors": ["Jenelle van Heerden", "Sergej Majboroda"],
+    "source": "https://polyhaven.com/a/herringbone_parquet",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 123846
+  },
+  {
+    "id": "diagonal_parquet",
+    "type": "texture",
+    "name": "Diagonal Parquet",
+    "authors": ["Jenelle van Heerden", "Sergej Majboroda"],
+    "source": "https://polyhaven.com/a/diagonal_parquet",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 95556
+  },
+  {
+    "id": "marble_01",
+    "type": "texture",
+    "name": "Marble 01",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/marble_01",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 76817
+  },
+  {
+    "id": "granite_tile",
+    "type": "texture",
+    "name": "Granite Tile",
+    "authors": ["Charlotte Baglioni"],
+    "source": "https://polyhaven.com/a/granite_tile",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 141540
+  },
+  {
+    "id": "interior_tiles",
+    "type": "texture",
+    "name": "Interior Tiles",
+    "authors": ["Charlotte Baglioni"],
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 122819
+  },
+  {
+    "id": "concrete_floor_02",
+    "type": "texture",
+    "name": "Concrete Floor 02",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/concrete_floor_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 229999
+  },
+  {
+    "id": "fabric_pattern_07",
+    "type": "texture",
+    "name": "Fabric Pattern 07",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/fabric_pattern_07",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 206689
+  },
+  {
+    "id": "hessian_230",
+    "type": "texture",
+    "name": "Hessian 230",
+    "authors": ["colormass", "Rico Cilliers"],
+    "source": "https://polyhaven.com/a/hessian_230",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 321940
+  },
+  {
+    "id": "factory_brick",
+    "type": "texture",
+    "name": "Factory Brick",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/factory_brick",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 315196
+  },
+  {
+    "id": "grey_plaster_02",
+    "type": "texture",
+    "name": "Grey Plaster 02",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/grey_plaster_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 287147
+  },
+  {
+    "id": "metal_plate_02",
+    "type": "texture",
+    "name": "Metal Plate 02",
+    "authors": ["Rob Tuytel"],
+    "source": "https://polyhaven.com/a/metal_plate_02",
+    "licence": "CC0-1.0",
+    "attributionRequired": false,
+    "bytes": 191551
+  }
+]

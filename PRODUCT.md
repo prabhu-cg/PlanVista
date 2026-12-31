@@ -27,8 +27,11 @@ device.
 - Built today: projects with multiple floors; a 2D floor-plan editor with walls, rooms, doors,
   windows, dimensions, notes, metric and imperial units, five starter plans, and import from
   PNG, JPG and PDF drawings with review and correction, and a 3D model of the plan with
-  dollhouse, cutaway and walkthrough views, stairs, basic roofs and flat-colour finishes.
-- Not built: SVG and DXF import, interior studio, rendering, export and sharing. Label each "Planned" wherever it is shown.
+  dollhouse, cutaway and walkthrough views, stairs and basic roofs; and an interior studio with a
+  CC0 furniture library, textured materials, seven room styles, daylight and room lighting.
+- Partly built: rendering is the live 3D view saved as a PNG. There is no photorealistic or
+  offline rendering; don't claim it.
+- Not built: SVG and DXF import, export and sharing. Label each "Planned" wherever it is shown.
 - No accounts, no database, no paid APIs or services.
 - Pro plan price and contents are undecided.
 

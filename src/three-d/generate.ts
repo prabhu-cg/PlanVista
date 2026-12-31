@@ -68,7 +68,8 @@ function wallPart(
     const holes = cuts.filter((c) => c.from < middle && c.to > middle).map((c) => c.box);
     return holes.length ? polygonClipping.difference(region, ...holes) : region;
   });
-  const bands = shareVertices(cutBands);
+  // Split at the neighbours' corners too, so a long face divides where one room meets the next.
+  const bands = shareVertices([...cutBands, solid]).slice(0, cutBands.length);
 
   const within = (shape: MultiPolygon, p: Point) =>
     shape.some(([outer, ...holes]) => {
@@ -79,10 +80,12 @@ function wallPart(
         );
       return inRing(outer as Ring) && !holes.some(inRing);
     });
-  const inRoom = (p: Point) => floor.rooms.some((r) => pointInPolygon(p, r.polygon));
+  const roomOf = (p: Point) => floor.rooms.find((r) => pointInPolygon(p, r.polygon));
+  const inRoom = (p: Point) => Boolean(roomOf(p));
   const surfaceOf = (middle: Point, out: Point): Surface => {
     const probe = add(middle, scale(out, 0.02));
-    if (inRoom(probe)) return 'interior';
+    const room = roomOf(probe);
+    if (room) return room.wallMaterialId ? `room:${room.id}` : 'interior';
     // The sides of an opening.
     if (within(region, probe)) return 'interior';
     if (!within(solid, probe)) return 'exterior';
@@ -118,6 +121,9 @@ function wallPart(
     materials: {
       interior: wall.materialId ?? defaults.wall,
       exterior: wall.materialId ?? defaults.exterior,
+      ...Object.fromEntries(
+        floor.rooms.flatMap((r) => (r.wallMaterialId ? [[`room:${r.id}`, r.wallMaterialId]] : [])),
+      ),
     },
   };
 }
@@ -303,7 +309,7 @@ export function generateFloor(floor: Floor, below?: Floor, options: Options = {}
         id: room.id,
         floorId: floor.id,
         kind: 'ceiling',
-        materials: { body: defaults.ceiling },
+        materials: { body: room.ceilingMaterialId ?? defaults.ceiling },
       });
     }
   }

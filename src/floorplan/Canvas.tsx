@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { clashes } from '@/geometry/furniture';
 import { wallLength } from '@/geometry/measure';
 import { addAnnotation } from '@/geometry/operations';
 import { validateFloor } from '@/geometry/validate';
 import { cross, sub, unit } from '@/geometry/vector';
-import { toScreen, zoomAt } from '@/geometry/view';
+import { toPlan, toScreen, zoomAt } from '@/geometry/view';
+import { ASSET_DRAG } from '@/assets/drag';
 import type { Point } from '@/shared/models/types';
 import { formatLength } from '@/shared/units';
 import { DimensionShape, Label, PlanLayers } from './PlanLayers';
@@ -59,7 +61,10 @@ function Grid({ view, units }: Pick<CanvasProps, 'view' | 'units'>) {
 }
 
 export function Canvas(
-  props: CanvasProps & { onSize: (size: { width: number; height: number }) => void },
+  props: CanvasProps & {
+    onSize: (size: { width: number; height: number }) => void;
+    onDropAsset: (key: string, at: Point) => void;
+  },
 ) {
   const { view, units, tool, floor, onSize, onView } = props;
   const canvas = useCanvas(props);
@@ -105,11 +110,12 @@ export function Canvas(
     drag && (drag.kind === 'move' || drag.kind === 'joint' || drag.kind === 'opening')
       ? (drag.preview ?? floor)
       : floor;
-  const flagged = new Set(
-    validateFloor(shown)
+  const flagged = new Set([
+    ...validateFloor(shown)
       .filter((i) => i.severity === 'error')
       .flatMap((i) => i.ids),
-  );
+    ...clashes(shown).flatMap((c) => c.ids),
+  ]);
   const [from, to] = draft?.points ?? [];
   const screen = (p: Point) => toScreen(view, p);
   const cursorStyle =
@@ -131,7 +137,20 @@ export function Canvas(
   };
 
   return (
-    <div ref={host} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card">
+    <div
+      ref={host}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(ASSET_DRAG)) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const key = e.dataTransfer.getData(ASSET_DRAG);
+        if (!key) return;
+        e.preventDefault();
+        const box = e.currentTarget.getBoundingClientRect();
+        props.onDropAsset(key, toPlan(view, { x: e.clientX - box.left, y: e.clientY - box.top }));
+      }}
+      className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card"
+    >
       <svg
         role="application"
         aria-label={`Floor plan of ${floor.name}. ${floor.walls.length} walls, ${floor.rooms.length} rooms.`}

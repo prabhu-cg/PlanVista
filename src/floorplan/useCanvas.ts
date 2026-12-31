@@ -1,5 +1,6 @@
 /** Turns pointer and key input on the canvas into engine operations. */
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { expandGroups, snapToWall, updateFurniture } from '@/geometry/furniture';
 import { hitTest, itemsInBox, kindOf } from '@/geometry/hit';
 import { wallLength } from '@/geometry/measure';
 import {
@@ -188,7 +189,11 @@ export function useCanvas(props: CanvasProps) {
     const kind = hit ? kindOf(floor, hit) : null;
     if (hit && event.shiftKey) {
       const next = new Set(selection);
-      if (!next.delete(hit)) next.add(hit);
+      const adding = !next.has(hit);
+      for (const id of expandGroups(floor, new Set([hit]))) {
+        if (adding) next.add(id);
+        else next.delete(id);
+      }
       return props.onSelect(next);
     }
     // Dragging across an unselected room draws a selection box; a click selects the room.
@@ -196,7 +201,7 @@ export function useCanvas(props: CanvasProps) {
       const keep = event.shiftKey ? selection : new Set<string>();
       return setDrag({ kind: 'marquee', from: raw, to: raw, keep, click: hit });
     }
-    const ids = selection.has(hit) ? selection : new Set([hit]);
+    const ids = selection.has(hit) ? selection : expandGroups(floor, new Set([hit]));
     props.onSelect(ids);
     if (kind === 'opening' && ids.size === 1) {
       return setDrag({ kind: 'opening', id: hit, preview: null });
@@ -242,6 +247,28 @@ export function useCanvas(props: CanvasProps) {
     if (drag?.kind === 'move') {
       let delta = sub(raw, drag.from);
       if (Math.hypot(delta.x, delta.y) * view.scale < PIXELS.drag) return;
+      const pieces = floor.furniture.filter((f) => drag.ids.has(f.id));
+      const [piece] = pieces;
+      // A lone item sits flat against walls it comes near.
+      if (piece && drag.ids.size === 1) {
+        const wanted = add(piece.position, delta);
+        const to = snapToWall(
+          floor,
+          { ...piece, position: wanted },
+          props.snap ? gridSize / 2 : 0.001,
+        );
+        const preview = attempt(() =>
+          updateFurniture(floor, piece.id, {
+            position: { ...to.position, z: piece.position.z },
+            rotation: to.rotation,
+          }),
+        );
+        return setDrag({ ...drag, preview: preview ?? drag.preview });
+      }
+      if (pieces.length === drag.ids.size && props.snap) {
+        const round = (n: number) => Math.round(n / gridSize) * gridSize;
+        delta = { x: round(delta.x), y: round(delta.y) };
+      }
       const moving = floor.walls.filter(
         (w) =>
           drag.ids.has(w.id) ||
@@ -290,7 +317,7 @@ export function useCanvas(props: CanvasProps) {
             ? [current.click]
             : []
           : itemsInBox(floor, current.from, raw);
-      return props.onSelect(new Set([...current.keep, ...found]));
+      return props.onSelect(expandGroups(floor, new Set([...current.keep, ...found])));
     }
     if (
       (current.kind === 'move' || current.kind === 'joint' || current.kind === 'opening') &&

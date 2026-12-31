@@ -5,6 +5,15 @@ import { formatLength, parseLength, type Units } from '@/shared/units';
 const control =
   'min-h-9 w-full min-w-0 rounded-input border border-control bg-card px-2 text-sm text-ink-strong tabular-nums aria-invalid:border-danger';
 
+export function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 border-b border-hairline p-4">
+      <h2 className="!font-sans text-sm !font-semibold !tracking-normal">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 function Row({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[6.5rem_1fr] items-start gap-2">

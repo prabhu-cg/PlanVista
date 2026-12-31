@@ -5,10 +5,9 @@ Imagine. Design. Build.
 A browser-based 2D-to-3D home design tool. Local-first: projects are stored in the
 browser's IndexedDB, with no account or server.
 
-**Current state: Phase 3 (plan import).** You can draw walls and rooms, place doors and
-windows, measure and annotate, work in metric or imperial over several floors, start from five
-editable templates, and import a PNG, JPG or PDF drawing and correct what was recognised. The same plan is shown as a 3D model (see below). Furnishing, rendering and export are
-not built, and the website says so.
+**Current state: Phase 5 (interior design studio).** You can draw or import a plan, see it in
+3D, furnish and style each room, and set the light. Export, sharing and photorealistic
+rendering are not built, and the website says so.
 
 ## 3D model
 
@@ -27,9 +26,28 @@ either way. L and U stairs turn on landings or winders, and a U can have a gap w
 middle flight. Walk mode climbs them all.
 Gable and hip roofs follow the top floor's outline, with valleys where wings meet.
 
-Limits: where angled walls make an inward
-corner, a pitched roof covers the surrounding rectangle instead; objects are not dragged in
-3D, only edited by value; there are no textures, shadows or furniture yet.
+Limits: where angled walls make an inward corner, a pitched roof covers the surrounding
+rectangle instead; walls, doors and stairs are edited by value in 3D, not dragged.
+
+## Interior studio
+
+- **Library** (`F`): search about 65 items in ten categories. Click to place one in the
+  selected room, or drag it onto the plan or the 3D floor.
+- **Editing:** drag to move (single items sit flat against nearby walls), `[` and `]` turn by
+  15° (90° with Shift), and set size, height and finish in Properties. Group, duplicate, delete.
+- **Rooms:** pick one of seven styles to furnish it or change only its finishes; set walls,
+  floor, ceiling and the ceiling light yourself.
+- **Light and picture:** time of day, exposure, shadows, field of view, a quality setting
+  (auto, low, medium, high) and **Save picture**.
+
+It is a real-time view, not a photorealistic renderer. Lamps cast no shadows.
+
+### Asset licences
+
+Downloaded models and textures are from [Poly Haven](https://polyhaven.com), all CC0 (no
+attribution required). Each is listed with author and source in `public/asset-licences.json`.
+Other items are built in code. `node scripts/fetch-assets.mjs` downloads them again;
+`node scripts/thumbnails.mjs` redraws the library thumbnails (dev server up).
 
 ## Requirements
 
@@ -82,6 +100,7 @@ so nothing is fetched from a CDN. Only English labels are read.
 | Ctrl/⌘ C, V, D, A                  | Copy, paste, duplicate, select all                                 |
 | Delete                             | Delete the selection                                               |
 | Arrows (Shift for larger steps)    | Nudge the selection, with the plan focused                         |
+| F, [ ]                             | Furniture library, turn furniture                                  |
 | G, S                               | Grid, snapping                                                     |
 | + - 0                              | Zoom in, zoom out, fit                                             |
 | Space drag, wheel                  | Pan                                                                |

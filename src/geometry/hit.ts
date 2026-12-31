@@ -2,10 +2,12 @@
 import type { Floor, Point } from '@/shared/models/types';
 import { wallLength } from './measure';
 import { pointInPolygon } from './polygon';
+import { footprint } from './furniture';
 import { stairCorners, treadAt } from './stairs';
 import { add, lerp, projectOnSegment, scale, unit } from './vector';
 
-export type ItemKind = 'wall' | 'room' | 'opening' | 'dimension' | 'annotation' | 'stair';
+export type ItemKind =
+  'wall' | 'room' | 'opening' | 'dimension' | 'annotation' | 'stair' | 'furniture';
 
 export function kindOf(floor: Floor, id: string): ItemKind | null {
   if (floor.walls.some((w) => w.id === id)) return 'wall';
@@ -14,6 +16,7 @@ export function kindOf(floor: Floor, id: string): ItemKind | null {
   if (floor.dimensions.some((d) => d.id === id)) return 'dimension';
   if (floor.annotations.some((a) => a.id === id)) return 'annotation';
   if (floor.stairs?.some((s) => s.id === id)) return 'stair';
+  if (floor.furniture.some((f) => f.id === id)) return 'furniture';
   return null;
 }
 
@@ -62,6 +65,11 @@ export function hitTest(floor: Floor, p: Point, tolerance: number): string | nul
     .filter((hit) => hit.d <= tolerance)
     .sort((a, b) => a.d - b.d)[0];
   if (wall) return wall.w.id;
+  // Whatever stands highest is on top; rugs are underneath everything.
+  const piece = [...floor.furniture]
+    .sort((a, b) => b.position.z + b.size.height - (a.position.z + a.size.height))
+    .find((f) => pointInPolygon(p, footprint(f)));
+  if (piece) return piece.id;
   const stair = floor.stairs?.find((s) => treadAt(s, floor, p));
   if (stair) return stair.id;
   const rooms = floor.rooms
@@ -87,6 +95,7 @@ export function itemsInBox(floor: Floor, a: Point, b: Point): string[] {
       .map((o) => o.id),
     ...floor.dimensions.filter((d) => inside(d.start) && inside(d.end)).map((d) => d.id),
     ...floor.annotations.filter((n) => inside(n.position)).map((n) => n.id),
+    ...floor.furniture.filter((f) => footprint(f).every(inside)).map((f) => f.id),
     ...(floor.stairs ?? []).filter((s) => stairCorners(s, floor).every(inside)).map((s) => s.id),
   ];
 }

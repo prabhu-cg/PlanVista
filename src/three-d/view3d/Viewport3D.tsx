@@ -1,10 +1,30 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type Ref,
+} from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Button } from '@/design-system/Button';
-import type { Project } from '@/shared/models/types';
+import { AmbientOcclusion } from '@/rendering/AmbientOcclusion';
+import { Lighting } from '@/rendering/Lighting';
+import {
+  detectQuality,
+  qualities,
+  saveQuality,
+  savedQuality,
+  type QualityChoice,
+} from '@/rendering/quality';
+import type { Point, Project } from '@/shared/models/types';
 import { formatLength } from '@/shared/units';
 import { EYE_HEIGHT, floorAt, startingPoint, walk } from '../walk';
 import { CameraRig, type CameraActions, type ViewMode, type Viewpoint } from './CameraRig';
+import { ASSET_DRAG } from '@/assets/drag';
+import { Furniture, usePlanPoint } from './Furniture';
+import { lampsIn } from './lamps';
 import { PartMesh } from './PartMesh';
 import { boundsOf, useModel } from './useModel';
 import { useTokens } from './useTokens';
@@ -27,6 +47,15 @@ const viewpoints: [Viewpoint, string][] = [
   ['right', 'Right'],
 ];
 
+type PlanPoint = (clientX: number, clientY: number, height: number) => Point | null;
+
+/** Lets the page around the canvas ask where a drop landed. */
+function Picker({ ref }: { ref: Ref<PlanPoint> }) {
+  const planPoint = usePlanPoint();
+  useImperativeHandle(ref, () => planPoint, [planPoint]);
+  return null;
+}
+
 const STEP = 0.15;
 const TURN = Math.PI / 36;
 
@@ -39,11 +68,15 @@ export function Viewport3D({
   floorId,
   selection,
   onSelect,
+  onDropAsset,
+  onMoveItem,
 }: {
   project: Project;
   floorId: string;
   selection: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>) => void;
+  onDropAsset: (key: string, at: Point) => void;
+  onMoveItem: (floorId: string, id: string, position: Point, rotation: number) => void;
 }) {
   const [supported] = useState(hasWebGL);
   const [mode, setMode] = useState<ViewMode>('dollhouse');
@@ -55,15 +88,32 @@ export function Viewport3D({
   const camera = useRef<CameraActions>(null);
   const look = useRef<{ x: number; y: number } | null>(null);
   const colours = useTokens();
+  const picker = useRef<PlanPoint>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const [choice, setChoice] = useState<QualityChoice>(savedQuality);
+  const [detected] = useState(detectQuality);
+  const quality = choice === 'auto' ? detected : choice;
+  const level = qualities[quality];
+  const settings = project.renderSettings;
 
   const walking = mode === 'walk';
   // Walking needs every floor, so that stairs lead somewhere.
-  const { parts, current } = useModel(project, floorId, {
+  const { parts, current, floors, opened } = useModel(project, floorId, {
     mode,
     allFloors: allFloors || walking,
     cutHeight: cut,
   });
   const bounds = useMemo(() => boundsOf(parts), [parts]);
+  const lamps = useMemo(() => lampsIn(floors, walking), [floors, walking]);
+
+  const savePicture = () => {
+    const canvas = host.current?.querySelector('canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = `${project.name}.png`;
+    link.click();
+  };
 
   const enter = (next: ViewMode) => {
     if (next === 'walk') {
@@ -201,6 +251,24 @@ export function Viewport3D({
         <Button variant="ghost" onClick={reset}>
           Reset
         </Button>
+        <select
+          aria-label="Quality"
+          className={select}
+          value={choice}
+          onChange={(e) => {
+            const next = e.target.value as QualityChoice;
+            saveQuality(next);
+            setChoice(next);
+          }}
+        >
+          <option value="auto">Quality: auto ({detected})</option>
+          <option value="low">Quality: low</option>
+          <option value="medium">Quality: medium</option>
+          <option value="high">Quality: high</option>
+        </select>
+        <Button variant="ghost" onClick={savePicture}>
+          Save picture
+        </Button>
         {mode === 'cutaway' && (
           <label className="flex shrink-0 items-center gap-2 text-ink-muted">
             Cut at
@@ -232,6 +300,20 @@ export function Viewport3D({
       {/* A 3D view is driven by pointer and keys; the lists in Properties give the same access. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
+        ref={host}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes(ASSET_DRAG)) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const key = e.dataTransfer.getData(ASSET_DRAG);
+          const at = picker.current?.(e.clientX, e.clientY, current.elevation);
+          if (!key || !at) return;
+          e.preventDefault();
+          onDropAsset(key, at);
+        }}
+        data-quality={quality}
+        data-furniture={floors.reduce((sum, f) => sum + f.furniture.length, 0)}
+        data-lamps={Math.min(lamps.length, level.lamps)}
         data-testid="scene"
         data-mode={mode}
         data-parts={parts.length}
@@ -255,22 +337,58 @@ export function Viewport3D({
         onPointerLeave={() => (look.current = null)}
         className="relative min-h-0 flex-1 touch-none bg-background select-none focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-text"
       >
-        <Canvas flat frameloop="demand" dpr={[1, 2]} onPointerMissed={() => onSelect(new Set())}>
-          <hemisphereLight args={['#ffffff', '#8a847a', 1.5]} />
-          <directionalLight position={[6, 12, 8]} intensity={1.3} />
-          <directionalLight position={[-9, 5, -4]} intensity={0.5} />
+        <Canvas
+          // Shadows and pixel density are set up with the renderer.
+          key={quality}
+          frameloop="demand"
+          dpr={[1, level.dpr]}
+          shadows={level.shadowMap > 0}
+          gl={{ preserveDrawingBuffer: true }}
+          onPointerMissed={() => onSelect(new Set())}
+        >
+          <Lighting
+            quality={quality}
+            hour={settings.timeOfDay}
+            exposure={settings.exposure ?? 1}
+            shadows={settings.shadows}
+            centre={bounds.centre}
+            radius={bounds.radius}
+            lamps={lamps}
+          />
+          <Picker ref={picker} />
+          {level.ao && <AmbientOcclusion />}
           {parts.map((part) => (
             <PartMesh
               key={part.key}
               part={part}
               project={project}
-              selected={selection.has(part.id)}
+              textures={level.textures}
+              selected={
+                selection.has(part.id) &&
+                !(walking && (part.kind === 'room' || part.kind === 'ceiling'))
+              }
               colours={colours}
               onSelect={pick}
             />
           ))}
+          {floors.map((floor) => (
+            <Furniture
+              key={floor.id}
+              floor={floor}
+              project={project}
+              selection={selection}
+              colours={colours}
+              hideOverhead={opened}
+              onSelect={pick}
+              onMove={onMoveItem}
+            />
+          ))}
           {walking ? (
-            <WalkRig stance={stance} height={stance.z + EYE_HEIGHT} />
+            <WalkRig
+              stance={stance}
+              height={stance.z + EYE_HEIGHT}
+              fov={settings.fieldOfView ?? 70}
+            />
           ) : (
             <CameraRig
               ref={camera}

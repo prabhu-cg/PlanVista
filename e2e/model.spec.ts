@@ -32,7 +32,7 @@ test.describe('3D model', () => {
       await page.getByLabel('Viewpoint').selectOption(viewpoint);
     }
     for (const name of ['Turn left', 'Turn right', 'Zoom in', 'Zoom out', 'Reset']) {
-      await page.getByRole('button', { name }).click();
+      await page.getByRole('button', { name, exact: true }).click();
     }
     expect(errors).toEqual([]);
   });

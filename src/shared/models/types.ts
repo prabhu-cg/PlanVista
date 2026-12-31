@@ -49,7 +49,20 @@ export interface Room {
   /** Only when it differs from the floor's ceiling height. */
   ceilingHeight?: number;
   floorMaterialId?: Id;
+  /** Finish on the wall faces toward this room, over whatever the walls have. */
+  wallMaterialId?: Id;
+  ceilingMaterialId?: Id;
+  /** Key of the interior preset last applied. */
+  style?: string;
+  light?: RoomLight;
   hidden?: boolean;
+}
+
+export interface RoomLight {
+  on: boolean;
+  warmth: 'warm' | 'neutral' | 'cool';
+  /** 0 to 2, where 1 is normal. */
+  brightness: number;
 }
 
 interface OpeningBase {
@@ -91,16 +104,34 @@ export interface FurnitureItem {
   rotation: number;
   size: { width: number; depth: number; height: number };
   materialId?: Id;
+  /** Items sharing a group are selected and moved together. */
+  groupId?: Id;
 }
 
 export interface Material {
   id: Id;
   name: string;
-  category: 'paint' | 'wood' | 'tile' | 'stone' | 'fabric' | 'metal' | 'glass' | 'other';
+  category:
+    | 'paint'
+    | 'wood'
+    | 'marble'
+    | 'granite'
+    | 'tile'
+    | 'concrete'
+    | 'glass'
+    | 'metal'
+    | 'fabric'
+    | 'flooring'
+    | 'stone'
+    | 'other';
   /** Hex colour of the physical material. This is project data, not a UI design token. */
   color: string;
   roughness: number;
   metalness: number;
+  /** Texture set in public/textures. */
+  texture?: string;
+  /** Metres one repeat of the texture covers. */
+  textureScale?: number;
 }
 
 export interface Camera {
@@ -119,6 +150,9 @@ export interface RenderSettings {
   /** Hour of the day, 0 to 24, used to place the sun. */
   timeOfDay: number;
   shadows: boolean;
+  /** 0.3 to 2, where 1 is normal. */
+  exposure?: number;
+  fieldOfView?: number;
 }
 
 /** Stairs from this floor to the one above. */

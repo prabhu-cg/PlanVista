@@ -1,5 +1,6 @@
 /** Mapping between plan metres and screen pixels. */
 import { dimensionLine } from './hit';
+import { footprint } from './furniture';
 import { stairCorners } from './stairs';
 import type { Floor, Point } from '@/shared/models/types';
 
@@ -35,6 +36,7 @@ export function fitView(floor: Floor, width: number, height: number): View {
   const points = [
     ...floor.walls.flatMap((w) => [w.start, w.end]),
     ...(floor.stairs ?? []).flatMap((s) => stairCorners(s, floor)),
+    ...floor.furniture.flatMap(footprint),
     ...floor.annotations.map((a) => a.position),
     ...floor.dimensions.flatMap((d) => Object.values(dimensionLine(d))),
   ];

@@ -169,6 +169,9 @@ export function moveSelection(floor: Floor, ids: ReadonlySet<string>, delta: Poi
           ),
         }
       : {}),
+    furniture: moved.furniture.map((f) =>
+      ids.has(f.id) ? { ...f, position: { ...tidy(add(f.position, delta)), z: f.position.z } } : f,
+    ),
     annotations: moved.annotations.map((a) =>
       ids.has(a.id) ? { ...a, position: tidy(add(a.position, delta)) } : a,
     ),
@@ -209,7 +212,19 @@ export function updateWall(floor: Floor, wallId: string, patch: WallStyle): Floo
 export function updateRoom(
   floor: Floor,
   roomId: string,
-  patch: Partial<Pick<Room, 'name' | 'type' | 'ceilingHeight' | 'floorMaterialId' | 'hidden'>>,
+  patch: Partial<
+    Pick<
+      Room,
+      | 'name'
+      | 'type'
+      | 'ceilingHeight'
+      | 'floorMaterialId'
+      | 'wallMaterialId'
+      | 'ceilingMaterialId'
+      | 'light'
+      | 'hidden'
+    >
+  >,
 ): Floor {
   if (patch.name !== undefined && !patch.name.trim()) fail('A room needs a name.');
   return { ...floor, rooms: floor.rooms.map((r) => (r.id === roomId ? { ...r, ...patch } : r)) };
@@ -332,6 +347,7 @@ export function removeItems(floor: Floor, ids: ReadonlySet<string>): Floor {
     dimensions: floor.dimensions.filter((d) => !ids.has(d.id)),
     annotations: floor.annotations.filter((a) => !ids.has(a.id)),
     ...(floor.stairs ? { stairs: floor.stairs.filter((s) => !ids.has(s.id)) } : {}),
+    furniture: floor.furniture.filter((f) => !ids.has(f.id)),
   });
 }
 
@@ -342,6 +358,7 @@ export interface Clipboard {
   dimensions: Floor['dimensions'];
   annotations: Floor['annotations'];
   stairs: NonNullable<Floor['stairs']>;
+  furniture: Floor['furniture'];
 }
 
 export function copyItems(floor: Floor, ids: ReadonlySet<string>): Clipboard {
@@ -353,6 +370,7 @@ export function copyItems(floor: Floor, ids: ReadonlySet<string>): Clipboard {
     dimensions: floor.dimensions.filter((d) => ids.has(d.id)),
     annotations: floor.annotations.filter((a) => ids.has(a.id)),
     stairs: (floor.stairs ?? []).filter((s) => ids.has(s.id)),
+    furniture: floor.furniture.filter((f) => ids.has(f.id)),
   };
 }
 
@@ -402,9 +420,21 @@ export function pasteItems(
     position: move(a.position),
   }));
   const stairs = clip.stairs.map((s) => ({ ...s, id: uid(), position: move(s.position) }));
+  const groups = new Map<string, string>();
+  const furniture = clip.furniture.map((f) => {
+    // Copies of a group form a group of their own.
+    if (f.groupId && !groups.has(f.groupId)) groups.set(f.groupId, uid());
+    return {
+      ...f,
+      id: uid(),
+      position: { ...move(f.position), z: f.position.z },
+      ...(f.groupId ? { groupId: groups.get(f.groupId) as string } : {}),
+    };
+  });
   const next = deriveFloor({
     ...floor,
     ...(stairs.length ? { stairs: [...(floor.stairs ?? []), ...stairs] } : {}),
+    furniture: [...floor.furniture, ...furniture],
     walls: [...floor.walls, ...walls],
     openings: [...floor.openings, ...openings],
     rooms: [...floor.rooms, ...rooms],
@@ -413,7 +443,7 @@ export function pasteItems(
   });
   return {
     floor: checkOpenings(floor, next),
-    ids: [...walls, ...dimensions, ...annotations, ...stairs].map((item) => item.id),
+    ids: [...walls, ...dimensions, ...annotations, ...stairs, ...furniture].map((item) => item.id),
   };
 }
 
@@ -515,6 +545,10 @@ export function scaleFloor(floor: Floor, factor: number): Floor {
       offset: d.offset * factor,
     })),
     annotations: floor.annotations.map((n) => ({ ...n, position: at(n.position) })),
+    furniture: floor.furniture.map((f) => ({
+      ...f,
+      position: { ...at(f.position), z: f.position.z },
+    })),
     ...(floor.stairs
       ? {
           stairs: floor.stairs.map((st) => ({

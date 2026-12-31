@@ -31,6 +31,16 @@ const room = z.object({
   area: z.number().finite().min(0),
   ceilingHeight: length.optional(),
   floorMaterialId: id.optional(),
+  wallMaterialId: id.optional(),
+  ceilingMaterialId: id.optional(),
+  style: z.string().max(40).optional(),
+  light: z
+    .object({
+      on: z.boolean(),
+      warmth: z.enum(['warm', 'neutral', 'cool']),
+      brightness: z.number().min(0).max(2),
+    })
+    .optional(),
   hidden: z.boolean().optional(),
 });
 
@@ -69,6 +79,7 @@ const furniture = z.object({
   rotation: coordinate,
   size: z.object({ width: length, depth: length, height: length }),
   materialId: id.optional(),
+  groupId: id.optional(),
 });
 
 export const floorSchema: z.ZodType<Floor> = z
@@ -152,10 +163,28 @@ export const projectSchema: z.ZodType<Project> = z.object({
     z.object({
       id,
       name: z.string().min(1),
-      category: z.enum(['paint', 'wood', 'tile', 'stone', 'fabric', 'metal', 'glass', 'other']),
+      category: z.enum([
+        'paint',
+        'wood',
+        'marble',
+        'granite',
+        'tile',
+        'concrete',
+        'glass',
+        'metal',
+        'fabric',
+        'flooring',
+        'stone',
+        'other',
+      ]),
       color: z.string().regex(/^#[0-9a-f]{6}$/i),
       roughness: z.number().min(0).max(1),
       metalness: z.number().min(0).max(1),
+      texture: z
+        .string()
+        .regex(/^[a-z0-9_]+$/)
+        .optional(),
+      textureScale: z.number().min(0.1).max(20).optional(),
     }),
   ),
   cameras: z.array(
@@ -182,5 +211,7 @@ export const projectSchema: z.ZodType<Project> = z.object({
     height: z.number().int().positive(),
     timeOfDay: z.number().min(0).max(24),
     shadows: z.boolean(),
+    exposure: z.number().min(0.3).max(2).optional(),
+    fieldOfView: z.number().min(30).max(100).optional(),
   }),
 });

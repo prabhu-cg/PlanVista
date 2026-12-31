@@ -1,4 +1,6 @@
 /** Draws a floor in screen pixels, so lines and text keep their weight at any zoom. */
+import { findAsset } from '@/assets/catalogue';
+import { footprint } from '@/geometry/furniture';
 import { dimensionLine, openingSpan } from '@/geometry/hit';
 import { wallLength } from '@/geometry/measure';
 import { roomLabelPoint } from '@/geometry/operations';
@@ -6,7 +8,7 @@ import { stairLayout } from '@/geometry/stairs';
 import { junctions } from '@/geometry/topology';
 import { add, lerp, same, scale, unit } from '@/geometry/vector';
 import { toScreen, type View } from '@/geometry/view';
-import type { Floor, Opening, Point, Stair, Wall } from '@/shared/models/types';
+import type { Floor, FurnitureItem, Opening, Point, Stair, Wall } from '@/shared/models/types';
 import { formatArea, formatLength, type Units } from '@/shared/units';
 
 export const points = (view: View, list: Point[]) =>
@@ -93,6 +95,66 @@ function StairShape({
       >
         Up
       </text>
+    </g>
+  );
+}
+
+/** An item's footprint with a stronger line along its front, and its name where it fits. */
+function FurnitureShape({
+  item,
+  view,
+  selected,
+  clashing,
+  labels,
+}: {
+  /** Where room names are written, in screen pixels. */
+  labels: Point[];
+  item: FurnitureItem;
+  view: View;
+  selected: boolean;
+  clashing: boolean;
+}) {
+  const shape = footprint(item);
+  const [, , frontRight, frontLeft] = shape as [Point, Point, Point, Point];
+  const [a, b] = [toScreen(view, frontRight), toScreen(view, frontLeft)];
+  const centre = toScreen(view, item.position);
+  const asset = findAsset(item.catalogueKey);
+  // Ceiling pieces are above the cut, so they're drawn as hidden lines.
+  const overhead = asset?.mount === 'ceiling';
+  const flat = item.size.height < 0.03;
+  // A room's name comes first; a selected item is named by the inspector anyway.
+  const covered = labels.some(
+    (l) => Math.abs(l.x - centre.x) < 40 + item.name.length * 3 && Math.abs(l.y - centre.y) < 24,
+  );
+  const across =
+    Math.max(...shape.map((p) => toScreen(view, p).x)) -
+    Math.min(...shape.map((p) => toScreen(view, p).x));
+  const ink = clashing ? 'stroke-danger' : selected ? 'stroke-primary-text' : 'stroke-ink-muted';
+  return (
+    <g data-testid="furniture" data-name={item.name}>
+      <polygon
+        points={points(view, shape)}
+        className={`${selected ? 'fill-primary' : flat || overhead ? 'fill-none' : 'fill-card'} ${ink}`}
+        fillOpacity={selected ? 0.45 : 0.85}
+        strokeWidth={selected || clashing ? 2 : 1}
+        strokeDasharray={clashing ? '5 3' : overhead ? '3 3' : undefined}
+        // An unfilled outline still has to be clickable.
+        pointerEvents="all"
+      />
+      {!overhead && !flat && (
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={ink} strokeWidth="3" />
+      )}
+      {!flat && !overhead && !covered && across > item.name.length * 5.5 + 6 && (
+        <text
+          x={centre.x}
+          y={centre.y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="pointer-events-none fill-ink-strong text-[0.625rem]"
+        >
+          {item.name}
+        </text>
+      )}
     </g>
   );
 }
@@ -215,6 +277,19 @@ export function PlanLayers({
           fillOpacity={selection.has(room.id) ? 0.45 : traced ? 0.4 : 1}
         />
       ))}
+      {/* Lowest first, so rugs lie under tables and lamps hang over them. */}
+      {[...floor.furniture]
+        .sort((a, b) => a.position.z + a.size.height - (b.position.z + b.size.height))
+        .map((item) => (
+          <FurnitureShape
+            key={item.id}
+            item={item}
+            view={view}
+            selected={selection.has(item.id)}
+            clashing={flagged.has(item.id)}
+            labels={floor.rooms.map((r) => toScreen(view, roomLabelPoint(r)))}
+          />
+        ))}
       {floor.walls.map((wall) => (
         <polygon
           key={wall.id}
