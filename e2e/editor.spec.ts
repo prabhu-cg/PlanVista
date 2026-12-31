@@ -111,6 +111,7 @@ test('precise dimensions, room editing and units', async ({ page }) => {
 
   await tool(page, 'Select').click();
   await click(page, 1, 1);
+  await expect(page.getByTestId('selected-room')).toHaveCount(1);
   const name = inspector(page).getByLabel('Name');
   await name.fill('Studio');
   await name.press('Enter');
@@ -189,8 +190,13 @@ test('drag doors and corners, box-select, and paste onto another floor', async (
   await click(page, 2, 0);
   await tool(page, 'Select').click();
 
-  // A door slides along its wall and no further.
+  // A selected door is filled like a selected wall and shows its width.
   const door = page.getByTestId('door');
+  await click(page, 2, 0);
+  await expect(door.locator('polygon')).toHaveClass(/fill-primary/);
+  await expect(canvas(page)).toContainText('0.90 m');
+
+  // A door slides along its wall and no further.
   const before = (await door.boundingBox())!;
   await drag(page, [2, 0], [3, 1]);
   const after = (await door.boundingBox())!;

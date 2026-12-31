@@ -26,6 +26,9 @@ export interface CanvasProps {
   view: View;
   onView: (view: View) => void;
   grid: boolean;
+  /** The imported drawing, shown under the plan. */
+  underlay?: { url: string; opacity: number };
+  doubted?: ReadonlySet<string>;
   snap: boolean;
   selection: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>) => void;

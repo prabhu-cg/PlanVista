@@ -12,7 +12,7 @@ const forbid = (files, patterns, message) => ({
 });
 
 export default tseslint.config(
-  { ignores: ['dist', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'playwright-report', 'test-results', 'public/vendor'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   jsxA11y.flatConfigs.recommended,
@@ -28,13 +28,13 @@ export default tseslint.config(
     'Marketing pages must not depend on application modules.',
   ),
   forbid(
-    ['src/dashboard/**', 'src/editor/**'],
+    ['src/dashboard/**', 'src/editor/**', 'src/import/**'],
     ['@/marketing/*'],
     'Application modules must not depend on marketing pages.',
   ),
   forbid(
     ['src/shared/**', 'src/geometry/**', 'src/design-system/**'],
-    ['@/marketing/*', '@/dashboard/*', '@/editor/*', '@/app/*'],
+    ['@/marketing/*', '@/dashboard/*', '@/editor/*', '@/import/*', '@/app/*'],
     'Foundation modules must not depend on feature modules.',
   ),
   {

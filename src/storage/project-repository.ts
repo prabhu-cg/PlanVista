@@ -2,7 +2,7 @@
 import { AppError, toAppError } from '@/shared/errors/app-error';
 import { projectSchema } from '@/shared/models/schema';
 import type { Project } from '@/shared/models/types';
-import { database } from './database';
+import { database, type Asset } from './database';
 
 export interface ProjectList {
   projects: Project[];
@@ -44,10 +44,13 @@ export async function getProject(id: string): Promise<Project> {
   return result.data;
 }
 
-export async function addProject(project: Project): Promise<void> {
+export async function addProject(project: Project, assets: Asset[] = []): Promise<void> {
   const valid = validate(project);
   try {
-    await database.projects.add(valid);
+    await database.transaction('rw', database.projects, database.assets, async () => {
+      await database.assets.bulkAdd(assets);
+      await database.projects.add(valid);
+    });
   } catch (error) {
     throw toAppError(error, 'The project couldn’t be saved.');
   }
@@ -69,7 +72,10 @@ export async function updateProject(
 
 export async function deleteProject(id: string): Promise<void> {
   try {
-    await database.projects.delete(id);
+    await database.transaction('rw', database.projects, database.assets, async () => {
+      await database.assets.where('projectId').equals(id).delete();
+      await database.projects.delete(id);
+    });
   } catch (error) {
     throw toAppError(error, 'The project couldn’t be deleted.');
   }
@@ -83,4 +89,8 @@ export async function saveProject(project: Project): Promise<void> {
   } catch (error) {
     throw toAppError(error, 'Your changes couldn’t be saved.');
   }
+}
+
+export async function getAsset(id: string): Promise<Blob | null> {
+  return (await database.assets.get(id))?.blob ?? null;
 }

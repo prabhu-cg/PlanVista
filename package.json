@@ -19,16 +19,22 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "brand-assets": "node scripts/brand-assets.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "predev": "node scripts/vendor.mjs",
+    "prebuild": "node scripts/vendor.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource/newsreader": "^6.0.3",
+    "@techstark/opencv-js": "^5.0.0-release.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

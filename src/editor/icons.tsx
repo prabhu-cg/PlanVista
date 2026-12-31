@@ -20,6 +20,8 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  drawing: 'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15 8.5h.010',
+  join: 'M4 7h8v10h8M9 4v6M15 14v6',
   panel: 'M4 4h16v16H4zM15 4v16',
 };
 

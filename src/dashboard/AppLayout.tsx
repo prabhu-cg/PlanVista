@@ -6,7 +6,8 @@ import { ThemeToggle } from '@/design-system/ThemeToggle';
 
 export function AppLayout() {
   // The editor is a fixed-height workspace; other screens scroll normally.
-  const workspace = useLocation().pathname.startsWith('/app/editor/');
+  const { pathname } = useLocation();
+  const workspace = pathname.startsWith('/app/editor/') || pathname === '/app/import';
   return (
     <div className={`flex flex-col bg-background text-sm ${workspace ? 'h-dvh' : 'min-h-screen'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:p-3">

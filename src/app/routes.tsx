@@ -73,6 +73,10 @@ export const routes: RouteObject[] = [
                 lazy: page(async () => (await import('@/dashboard/NewProject')).NewProject),
               },
               {
+                path: 'import',
+                lazy: page(async () => (await import('@/import/ui/ImportPage')).ImportPage),
+              },
+              {
                 path: 'editor/:projectId',
                 lazy: page(async () => (await import('@/editor/Editor')).Editor),
               },

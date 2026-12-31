@@ -25,8 +25,9 @@ device.
 ## Capabilities and Constraints
 
 - Built today: projects with multiple floors; a 2D floor-plan editor with walls, rooms, doors,
-  windows, dimensions, notes, metric and imperial units, and five starter plans.
-- Not built: plan recognition, 3D generation, interior studio, rendering,
+  windows, dimensions, notes, metric and imperial units, five starter plans, and import from
+  PNG, JPG and PDF drawings with review and correction.
+- Not built: SVG and DXF import, 3D generation, interior studio, rendering,
   walkthrough, export and sharing. Label each "Planned" wherever it is shown.
 - No accounts, no database, no paid APIs or services.
 - Pro plan price and contents are undecided.

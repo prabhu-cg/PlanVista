@@ -31,8 +31,8 @@ export function Home() {
               </Link>
             </div>
             <p className="mt-4 max-w-lg text-sm text-ink-muted">
-              In early development: you can draw floor plans with rooms, doors and windows today. 3D
-              and furnishing are on the way.
+              In early development: you can draw floor plans or import a drawing today. 3D and
+              furnishing are on the way.
             </p>
           </div>
         </div>

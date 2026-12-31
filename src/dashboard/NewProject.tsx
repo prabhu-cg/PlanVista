@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@/design-system/Button';
 import { TextField } from '@/design-system/TextField';
 import { toAppError } from '@/shared/errors/app-error';
@@ -56,6 +56,12 @@ export function NewProject() {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-8">
       <h1 className="text-2xl">New project</h1>
+      <p className="mt-2 text-ink-muted">
+        Have a floor plan already?{' '}
+        <Link to="/app/import" className="font-semibold text-primary-text underline">
+          Import a drawing
+        </Link>
+      </p>
       <form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-5">
         <TextField label="Project name" name="name" autoComplete="off" error={errors.name} />
         <TextField

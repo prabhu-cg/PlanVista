@@ -78,3 +78,7 @@ hairlines. Walls are solid ink; rooms a paper tint. Amber fills only the active 
 selection; ochre marks focus, guides and the measurement being set. Icons are one authored set
 (`editor/icons.tsx`, 1.75 stroke). Numbers are tabular. Problems appear as sentences in the
 inspector and as dashed danger outlines on the plan, never by colour alone.
+
+Every dropdown shares one chevron (`global.css`). Import is a numbered five-step flow; its
+review is the editor with the drawing underneath, a tinted banner holding the two decisions,
+and dashed ochre outlines on anything recognition was unsure of.

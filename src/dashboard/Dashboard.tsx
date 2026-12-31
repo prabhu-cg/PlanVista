@@ -69,7 +69,12 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="text-2xl">Projects</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl">Projects</h1>
+        <Link to="/app/import" className={buttonClass('outline')}>
+          Import a drawing
+        </Link>
+      </div>
       {!list ? (
         <p className="mt-6" role="status">
           Loading projects…

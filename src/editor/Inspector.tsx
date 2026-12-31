@@ -5,6 +5,7 @@ import { wallLength } from '@/geometry/measure';
 import {
   addRoom,
   addWall,
+  joinWalls,
   resizeRoom,
   roomSize,
   setWallLength,
@@ -41,6 +42,8 @@ export interface InspectorProps {
   onDelete: () => void;
   onDuplicate: () => void;
   issues: Issue[];
+  /** Shown above everything else, for the import review. */
+  lead?: ReactNode;
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
@@ -375,8 +378,12 @@ export function Inspector(props: InspectorProps) {
   const select = (id: string) => onSelect(new Set([id]));
   const total = floor.rooms.reduce((sum, room) => sum + room.area, 0);
 
+  const walls = [...selection].filter((id) => floor.walls.some((w) => w.id === id));
+  const [joinError, setJoinError] = useState<string | null>(null);
+
   return (
     <div className="text-sm">
+      {props.lead}
       {(tool === 'wall' || tool === 'room') && (
         <AddByNumbers key={tool} kind={tool} units={units} apply={apply} />
       )}
@@ -384,6 +391,23 @@ export function Inspector(props: InspectorProps) {
         <Selected key={first} {...props} id={first} />
       ) : selection.size > 1 ? (
         <Panel title={`${selection.size} items selected`}>
+          {walls.length === 2 && selection.size === 2 && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setJoinError(apply((f) => joinWalls(f, walls[0] as string, walls[1] as string)))
+                }
+              >
+                Join walls
+              </Button>
+              {joinError && (
+                <p role="alert" className="text-xs text-danger">
+                  {joinError}
+                </p>
+              )}
+            </>
+          )}
           <Actions onDelete={props.onDelete} onDuplicate={props.onDuplicate} />
         </Panel>
       ) : (

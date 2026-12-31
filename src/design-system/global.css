@@ -68,3 +68,31 @@
     }
   }
 }
+
+/*
+ * One arrow for every dropdown, inset from the edge to match the text on the other side.
+ * Unlayered so that padding utilities on a select can't squeeze it.
+ */
+select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      var(--ink) calc(50% - 1px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 1px),
+      var(--ink) calc(50% - 1px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    );
+  background-repeat: no-repeat;
+  background-position:
+    right 1.0625rem center,
+    right 0.75rem center;
+  background-size: 0.3125rem 0.3125rem;
+  cursor: pointer;
+}

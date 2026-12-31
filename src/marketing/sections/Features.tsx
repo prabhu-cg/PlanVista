@@ -9,8 +9,8 @@ const features: [string, string, Availability][] = [
   ],
   [
     'Intelligent plan recognition',
-    'Read an uploaded image or PDF and propose walls for you to check.',
-    'planned',
+    'Read a clean PNG, JPG or PDF drawing and propose walls, doors and windows for you to check.',
+    'available',
   ],
   [
     'Automatic 3D generation',

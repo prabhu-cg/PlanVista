@@ -26,6 +26,14 @@ function wallOutline(wall: Wall, walls: Wall[]): Point[] {
   return [add(a, n), add(b, n), add(b, scale(n, -1)), add(a, scale(n, -1))];
 }
 
+/** A point moved square off a wall. */
+function beside(p: Point, wall: Wall, distance: number): Point {
+  const u = unit(wall.start, wall.end);
+  // Across for upright walls, above for level ones.
+  const n = Math.abs(u.y) > Math.abs(u.x) ? { x: 1.8, y: 0 } : { x: 0, y: -1 };
+  return add(p, scale(n, distance));
+}
+
 function OpeningShape({
   floor,
   opening,
@@ -49,7 +57,10 @@ function OpeningShape({
     add(b, scale(n, -half)),
     add(a, scale(n, -half)),
   ];
-  const ink = selected ? 'stroke-primary-text' : 'stroke-ink-strong';
+  // Door swings fall on the paper; window lines and sliding leaves fall inside the gap.
+  const swingInk = selected ? 'stroke-primary-text' : 'stroke-ink-strong';
+  const frameInk = selected ? 'stroke-on-primary' : 'stroke-ink-strong';
+  const inGap = opening.kind === 'window' || opening.style === 'sliding';
   const line = (p: Point, q: Point, key?: string) => {
     const [s, t] = [toScreen(view, p), toScreen(view, q)];
     return <line key={key} x1={s.x} y1={s.y} x2={t.x} y2={t.y} />;
@@ -59,10 +70,11 @@ function OpeningShape({
     <g data-testid={opening.kind}>
       <polygon
         points={points(view, gap)}
-        className={`${selected ? 'fill-primary-soft' : 'fill-card'} ${ink}`}
-        strokeWidth={selected ? 2 : 1}
+        // Filled like a selected wall, with a halo so a short opening still stands out.
+        className={selected ? 'fill-primary stroke-primary-text' : `fill-card ${frameInk}`}
+        strokeWidth={selected ? 3 : 1}
       />
-      <g className={`${ink} fill-none`} strokeWidth="1.5">
+      <g className={`${inGap ? frameInk : swingInk} fill-none`} strokeWidth={selected ? 2.5 : 1.5}>
         {opening.kind === 'window' &&
           [-0.18, 0.18].map((k) =>
             line(add(a, scale(n, half * k)), add(b, scale(n, half * k)), String(k)),
@@ -114,6 +126,8 @@ export function PlanLayers({
   units,
   selection,
   flagged,
+  doubted,
+  traced,
 }: {
   floor: Floor;
   view: View;
@@ -121,6 +135,10 @@ export function PlanLayers({
   selection: ReadonlySet<string>;
   /** Items with a validation error. */
   flagged: ReadonlySet<string>;
+  /** Items recognition was unsure of. */
+  doubted?: ReadonlySet<string>;
+  /** A drawing is showing underneath, so fills let it through. */
+  traced?: boolean;
 }) {
   return (
     <g>
@@ -129,7 +147,9 @@ export function PlanLayers({
           key={room.id}
           data-testid="room"
           points={points(view, room.polygon)}
-          className={selection.has(room.id) ? 'fill-primary-soft' : 'fill-plan-floor-alt'}
+          className={selection.has(room.id) ? 'fill-primary' : 'fill-plan-floor-alt'}
+          // Selected: amber, thinned enough that the name and area stay readable.
+          fillOpacity={selection.has(room.id) ? 0.45 : traced ? 0.4 : 1}
         />
       ))}
       {floor.walls.map((wall) => (
@@ -138,6 +158,7 @@ export function PlanLayers({
           data-testid="wall"
           points={points(view, wallOutline(wall, floor.walls))}
           className={selection.has(wall.id) ? 'fill-primary' : 'fill-plan-wall'}
+          fillOpacity={traced ? 0.55 : 1}
         />
       ))}
       {/* Outlines are drawn after every fill so a neighbouring wall can't hide them. */}
@@ -152,6 +173,17 @@ export function PlanLayers({
             strokeDasharray={flagged.has(wall.id) ? '6 4' : undefined}
           />
         ))}
+      {floor.rooms
+        .filter((room) => selection.has(room.id))
+        .map((room) => (
+          <polygon
+            key={room.id}
+            data-testid="selected-room"
+            points={points(view, room.polygon)}
+            className="fill-none stroke-primary-text"
+            strokeWidth="3"
+          />
+        ))}
       {floor.openings.map((opening) => (
         <OpeningShape
           key={opening.id}
@@ -161,6 +193,37 @@ export function PlanLayers({
           selected={selection.has(opening.id)}
         />
       ))}
+      {doubted && (
+        <g className="pointer-events-none fill-none stroke-primary-text" strokeDasharray="5 3">
+          {floor.walls
+            .filter((w) => doubted.has(w.id))
+            .map((w) => (
+              <polygon
+                key={w.id}
+                data-testid="doubt"
+                points={points(view, wallOutline(w, floor.walls))}
+                strokeWidth="2.5"
+              />
+            ))}
+          {floor.openings
+            .filter((o) => doubted.has(o.id))
+            .map((o) => {
+              const span = openingSpan(floor, o.id);
+              if (!span) return null;
+              const mid = toScreen(view, lerp(span.a, span.b, 0.5));
+              return (
+                <circle
+                  key={o.id}
+                  data-testid="doubt"
+                  cx={mid.x}
+                  cy={mid.y}
+                  r={(o.width * view.scale) / 2 + 6}
+                  strokeWidth="2"
+                />
+              );
+            })}
+        </g>
+      )}
       {floor.rooms.map((room) => {
         const at = toScreen(view, roomLabelPoint(room));
         const xs = room.polygon.map((p) => p.x);
@@ -211,6 +274,21 @@ export function PlanLayers({
             />
           </g>
         ))}
+      {floor.openings
+        .filter((o) => selection.has(o.id))
+        .map((o) => {
+          const span = openingSpan(floor, o.id);
+          if (!span) return null;
+          return (
+            <Label
+              key={o.id}
+              view={view}
+              // Beside the opening, so the tag never hides what it describes.
+              at={beside(lerp(span.a, span.b, 0.5), span.wall, 22 / view.scale)}
+              text={formatLength(o.width, units)}
+            />
+          );
+        })}
       {floor.dimensions.map((d) => (
         <DimensionShape
           key={d.id}

@@ -10,12 +10,18 @@ export type SaveState = 'saved' | 'saving' | 'failed';
 
 const DELAY_MS = 300;
 
-export function useEditorStore(initial: Project, onError: (message: string) => void) {
+export function useEditorStore(
+  initial: Project,
+  onError: (message: string) => void,
+  /** False while reviewing an import: nothing is written until the person confirms. */
+  persist = true,
+) {
   const [store] = useState<GeometryStore>(() => createGeometryStore(initial));
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
 
   useEffect(() => {
+    if (!persist) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let pending: Project | null = null;
     // Writes run one after another so an older one can't land last.
@@ -50,7 +56,7 @@ export function useEditorStore(initial: Project, onError: (message: string) => v
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', flush);
     };
-  }, [store, onError]);
+  }, [store, onError, persist]);
 
   return { store, saveState, ...snapshot };
 }

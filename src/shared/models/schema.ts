@@ -80,6 +80,15 @@ export const floorSchema: z.ZodType<Floor> = z
     furniture: z.array(furniture),
     dimensions: z.array(z.object({ id, start: point, end: point, offset: coordinate })),
     annotations: z.array(z.object({ id, position: point, text: z.string().min(1).max(200) })),
+    reference: z
+      .object({
+        assetId: id,
+        width: length,
+        height: length,
+        metresPerPixel: length,
+        origin: point,
+      })
+      .optional(),
   })
   .superRefine((floor, ctx) => {
     const walls = new Map(floor.walls.map((w) => [w.id, w]));

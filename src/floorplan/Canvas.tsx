@@ -141,12 +141,26 @@ export function Canvas(
         {...canvas.handlers}
       >
         {props.grid && <Grid view={view} units={units} />}
+        {props.underlay && floor.reference && (
+          <image
+            data-testid="underlay"
+            href={props.underlay.url}
+            x={screen(floor.reference.origin).x}
+            y={screen(floor.reference.origin).y}
+            width={floor.reference.width * floor.reference.metresPerPixel * view.scale}
+            height={floor.reference.height * floor.reference.metresPerPixel * view.scale}
+            preserveAspectRatio="none"
+            opacity={props.underlay.opacity}
+          />
+        )}
         <PlanLayers
           floor={shown}
           view={view}
           units={units}
           selection={props.selection}
           flagged={flagged}
+          doubted={props.doubted}
+          traced={Boolean(props.underlay)}
         />
 
         {tool === 'wall' && from && to && (

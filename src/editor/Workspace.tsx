@@ -20,7 +20,23 @@ import { useNotify } from '@/shared/notifications/context';
 import { formatLength, type Units } from '@/shared/units';
 import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
+import { useDrawingUrl } from './useDrawingUrl';
 import { useEditorStore } from './useEditorStore';
+
+/** What the review of an imported drawing adds to the editor. */
+export interface Review {
+  /** The traced image, not yet saved. */
+  drawingUrl: string;
+  doubted: ReadonlySet<string>;
+  panel: (context: {
+    floor: Floor;
+    units: Units;
+    selection: ReadonlySet<string>;
+    select: (ids: ReadonlySet<string>) => void;
+    apply: (change: (floor: Floor) => Floor) => string | null;
+  }) => ReactNode;
+  actions: (project: Project) => ReactNode;
+}
 
 const MAX_FLOORS = 10;
 const isTyping = (target: EventTarget | null) =>
@@ -87,10 +103,14 @@ function ProjectName({ name, onRename }: { name: string; onRename: (name: string
   );
 }
 
-export function Workspace({ initial }: { initial: Project }) {
+export function Workspace({ initial, review }: { initial: Project; review?: Review }) {
   const notify = useNotify();
   const onSaveError = useCallback((message: string) => notify(message, 'error'), [notify]);
-  const { store, project, canUndo, canRedo, saveState } = useEditorStore(initial, onSaveError);
+  const { store, project, canUndo, canRedo, saveState } = useEditorStore(
+    initial,
+    onSaveError,
+    !review,
+  );
 
   const [floorId, setFloorId] = useState(initial.floors[0]?.id);
   const floor = (project.floors.find((f) => f.id === floorId) ?? project.floors[0]) as Floor;
@@ -106,6 +126,12 @@ export function Workspace({ initial }: { initial: Project }) {
   const size = useRef({ width: 0, height: 0 });
   const fitted = useRef<string>(undefined);
   const units = project.units;
+  const storedUrl = useDrawingUrl(review ? undefined : floor.reference?.assetId);
+  const drawingUrl = review?.drawingUrl ?? storedUrl;
+  const [showDrawing, setShowDrawing] = useState(true);
+  const [opacity, setOpacity] = useState(0.5);
+  const underlay =
+    showDrawing && drawingUrl && floor.reference ? { url: drawingUrl, opacity } : undefined;
 
   // Undo can remove things that were selected.
   const selection = new Set(
@@ -264,6 +290,7 @@ export function Workspace({ initial }: { initial: Project }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col text-sm">
       <h1 className="sr-only">{project.name}</h1>
+      {review?.actions(project)}
       <div className="flex items-center border-b border-hairline bg-desk">
         <div
           role="toolbar"
@@ -359,6 +386,28 @@ export function Workspace({ initial }: { initial: Project }) {
             <ToolbarButton icon="plus" label="Zoom in" shortcut="+" onClick={() => zoom(1.25)} />
             <ToolbarButton icon="fit" label="Fit plan" shortcut="0" onClick={() => fit(floor)} />
           </Group>
+          {floor.reference && drawingUrl && (
+            <Group label="Imported drawing">
+              <ToolbarButton
+                icon="drawing"
+                label="Show drawing"
+                pressed={showDrawing}
+                onClick={() => setShowDrawing(!showDrawing)}
+              />
+              {showDrawing && (
+                <input
+                  type="range"
+                  aria-label="Drawing opacity"
+                  min="0.1"
+                  max="1"
+                  step="0.1"
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                  className="w-20 shrink-0 accent-primary-text"
+                />
+              )}
+            </Group>
+          )}
           <select
             aria-label="Units"
             className={select}
@@ -411,6 +460,8 @@ export function Workspace({ initial }: { initial: Project }) {
             onView={setView}
             onSize={onSize}
             grid={grid}
+            underlay={underlay}
+            doubted={review?.doubted}
             snap={snap}
             selection={selection}
             onSelect={setSelected}
@@ -460,6 +511,7 @@ export function Workspace({ initial }: { initial: Project }) {
             onDelete={remove}
             onDuplicate={duplicate}
             issues={issues}
+            lead={review?.panel({ floor, units, selection, select: setSelected, apply })}
           />
         </aside>
       </div>
@@ -477,7 +529,9 @@ export function Workspace({ initial }: { initial: Project }) {
         <span className="hidden text-ink-muted tabular-nums sm:inline">
           {Math.round((view.scale / 80) * 100)}%
         </span>
+        {review && <span className="text-ink-muted">Not saved yet</span>}
         <span
+          hidden={Boolean(review)}
           data-testid="save-state"
           className={saveState === 'failed' ? 'text-danger' : 'text-ink-muted'}
         >

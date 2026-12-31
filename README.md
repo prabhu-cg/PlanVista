@@ -5,10 +5,10 @@ Imagine. Design. Build.
 A browser-based 2D-to-3D home design tool. Local-first: projects are stored in the
 browser's IndexedDB, with no account or server.
 
-**Current state: Phase 2 (2D floor-plan editor).** You can draw walls and rooms, place doors
-and windows, measure and annotate, work in metric or imperial over several floors, and start
-from five editable templates. Plan upload, 3D, furnishing and export are not built, and the
-website says so.
+**Current state: Phase 3 (plan import).** You can draw walls and rooms, place doors and
+windows, measure and annotate, work in metric or imperial over several floors, start from five
+editable templates, and import a PNG, JPG or PDF drawing and correct what was recognised. 3D,
+furnishing and export are not built, and the website says so.
 
 ## Requirements
 
@@ -38,6 +38,19 @@ npm run dev        # http://localhost:5190
 | `npm run screenshots` | Recapture the website's editor images (dev server up) |
 
 Before the first `test:e2e` run: `npx playwright install chromium`.
+
+## Importing a drawing
+
+`/app/import`: choose a file, crop and straighten it, mark a known distance, then review what
+was found over the original drawing. A plan is created only after one measurement is checked.
+
+It works best on clean drawings with walls drawn solid or as two parallel lines, straight and
+axis-aligned. Photos of paper, hand sketches, curved walls and busy drawings with furniture or
+hatching will need correction or tracing. The test plans in `e2e/fixtures/` are generated
+(`node scripts/sample-plans.mjs`); accuracy on real-world drawings has not been measured.
+
+`npm run dev` and `npm run build` first copy the text-recognition files into `public/vendor/`,
+so nothing is fetched from a CDN. Only English labels are read.
 
 ## Editor shortcuts
 

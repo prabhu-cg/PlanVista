@@ -259,7 +259,7 @@ export function addOpening(
   kind: Opening['kind'],
   wallId: string,
   distance: number,
-  patch: Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>> = {},
+  patch: OpeningPatch = {},
 ): { floor: Floor; id: string } {
   const wall = floor.walls.find((w) => w.id === wallId) ?? fail('Doors and windows go on a wall.');
   const shape = { ...openingDefaults[kind], ...patch };
@@ -428,3 +428,88 @@ export function updateAnnotation(floor: Floor, id: string, text: string): Floor 
 
 /** Where a room's name is drawn. */
 export const roomLabelPoint = (room: Room) => labelPoint(room.polygon);
+
+/**
+ * Joins two walls: walls in line become one, and walls at an angle are extended or trimmed to
+ * meet at a corner.
+ */
+export function joinWalls(floor: Floor, firstId: string, secondId: string): Floor {
+  const a = floor.walls.find((w) => w.id === firstId);
+  const b = floor.walls.find((w) => w.id === secondId);
+  if (!a || !b || a === b) return fail('Select two walls to join.');
+  const u = unit(a.start, a.end);
+  const v = unit(b.start, b.end);
+
+  if (Math.abs(cross(u, v)) < 0.02) {
+    const apart = Math.abs(cross(u, sub(b.start, a.start)));
+    if (apart > Math.max(a.thickness, b.thickness)) {
+      return fail('Those walls run side by side, so they can’t be joined.');
+    }
+    const along = (p: Point) => dot(u, sub(p, a.start));
+    const all = [a.start, a.end, b.start, b.end].map(along);
+    const at = (t: number) => tidy(add(a.start, { x: u.x * t, y: u.y * t }));
+    const merged: Wall = { ...a, start: at(Math.min(...all)), end: at(Math.max(...all)) };
+    // Openings keep their place on the plan, measured from the new start.
+    const openings = floor.openings.map((o) => {
+      if (o.wallId !== a.id && o.wallId !== b.id) return o;
+      const host = o.wallId === a.id ? a : b;
+      const dir = unit(host.start, host.end);
+      const from = add(host.start, { x: dir.x * o.offset, y: dir.y * o.offset });
+      const to = add(from, { x: dir.x * o.width, y: dir.y * o.width });
+      const offset = Math.min(along(from), along(to)) - Math.min(...all);
+      return { ...o, wallId: a.id, offset };
+    });
+    const walls = floor.walls.filter((w) => w.id !== b.id).map((w) => (w.id === a.id ? merged : w));
+    return checkOpenings(floor, deriveFloor({ ...floor, walls, openings }));
+  }
+
+  const t = cross(sub(b.start, a.start), v) / cross(u, v);
+  const corner = tidy(add(a.start, { x: u.x * t, y: u.y * t }));
+  const nearest = (w: Wall) =>
+    Math.hypot(w.start.x - corner.x, w.start.y - corner.y) <
+    Math.hypot(w.end.x - corner.x, w.end.y - corner.y)
+      ? w.start
+      : w.end;
+  // A wall that already runs past the corner stays as it is, giving a T-junction.
+  const moves = [a, b]
+    .filter((w) => projectOnSegment(corner, w.start, w.end).distance > EPS)
+    .map((w) => ({ from: nearest(w), to: corner }));
+  if (!moves.length) return fail('Those walls already meet.');
+  return moveJoints(floor, moves);
+}
+
+/** Resizes a whole floor, for when the drawing was calibrated to the wrong length. */
+export function scaleFloor(floor: Floor, factor: number): Floor {
+  if (!(factor > 0.05 && factor < 20)) return fail('That’s too far from the current size.');
+  const at = (p: Point) => tidy({ x: p.x * factor, y: p.y * factor });
+  return deriveFloor({
+    ...floor,
+    walls: floor.walls.map((w) => ({
+      ...w,
+      start: at(w.start),
+      end: at(w.end),
+      thickness: w.thickness * factor,
+    })),
+    openings: floor.openings.map((o) => ({
+      ...o,
+      offset: o.offset * factor,
+      width: o.width * factor,
+    })),
+    dimensions: floor.dimensions.map((d) => ({
+      ...d,
+      start: at(d.start),
+      end: at(d.end),
+      offset: d.offset * factor,
+    })),
+    annotations: floor.annotations.map((n) => ({ ...n, position: at(n.position) })),
+    ...(floor.reference
+      ? {
+          reference: {
+            ...floor.reference,
+            metresPerPixel: floor.reference.metresPerPixel * factor,
+            origin: at(floor.reference.origin),
+          },
+        }
+      : {}),
+  });
+}

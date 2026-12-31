@@ -4,13 +4,13 @@ import { Status, type Availability } from '../components/Status';
 const steps: [string, string, Availability][] = [
   [
     'Upload or draw your floor plan',
-    'Draw walls to your own measurements today. Uploading an image or PDF is planned.',
-    'partial',
+    'Import a PNG, JPG or PDF drawing, or draw walls to your own measurements.',
+    'available',
   ],
   [
     'Review and correct the detected layout',
     'Check every wall, door and window against the original and fix what was misread.',
-    'planned',
+    'available',
   ],
   [
     'Generate your editable 3D home',
@@ -32,7 +32,7 @@ export function HowItWorks({ as }: SectionProps) {
       as={as}
       ground="desk"
       title="Four steps from drawing to home"
-      intro="The workflow PlanVista is being built around. You can draw plans today; the later steps are still to come."
+      intro="The workflow PlanVista is being built around. The first two steps work today; 3D and furnishing are still to come."
     >
       <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([title, body, status], index) => (

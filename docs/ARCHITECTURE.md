@@ -13,7 +13,8 @@ application.
 | `editor`                                               | Workspace: toolbar, tool rail, inspector, save  | In use      |
 | `floorplan`                                            | SVG canvas, pointer handling, starter templates | In use      |
 | `geometry`                                             | The floor-plan engine. No UI, no storage        | In use      |
-| `storage`                                              | Dexie database and project repository           | In use      |
+| `import`                                               | Drawing import and recognition                  | In use      |
+| `storage`                                              | Dexie database, projects and drawing assets     | In use      |
 | `shared`                                               | Data contracts, units, errors, notifications    | In use      |
 | `design-system`                                        | Tokens, global styles, base components          | In use      |
 | `three-d`, `interior`, `assets`, `rendering`, `export` | See each README                                 | Not started |
@@ -50,6 +51,23 @@ Everything is drawn in screen pixels so strokes and text stay the same size at a
 The project is loaded once; after that the store owns it and saves 300 ms after the last
 change, and when the page is hidden. Objects on the canvas are also listed in the inspector,
 and walls and rooms can be entered as numbers, so the pointer isn't required.
+
+## Import and recognition
+
+Each stage is a module in `src/import/` (see its README). Vector PDFs are read from their
+own lines and text and are never rasterised for recognition; images and scanned PDFs go
+through OpenCV in a web worker, then Tesseract for lettering. Both produce the same `Evidence`
+(strokes, text, and an "is anything drawn here" test) in metres, so the rules in
+`interpret.ts` are shared and testable without a browser. A model-based recogniser would be
+another producer of `Evidence`.
+
+A line becomes a wall only if it is drawn thick or has a partner line a wall's width away.
+Gaps between walls in line become windows (lines across the gap), doors (a swing arc), or a
+low-confidence door (no symbol, up to 1.5 m). Confidence values are fixed per rule, not
+statistical probabilities. The result is built with the same geometry operations as the
+editor, so anything those refuse is left out and reported.
+
+The traced image is stored in the `assets` table and referenced by `floor.reference`.
 
 ## Routing
 
@@ -89,14 +107,15 @@ material samples, which are content. Fonts are bundled, so the app makes no thir
 
 ## Decisions
 
-| Decision                                     | Reason                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| TypeScript 6.0, not 7                        | `typescript-eslint` doesn't support 7 yet.                                    |
-| ESLint 9, although end-of-life               | `eslint-plugin-jsx-a11y` doesn't support 10. Revisit when it does.            |
-| Tailwind without shadcn/ui                   | Three small components don't need it. Add it when dialogs or menus do.        |
-| No Three.js, OpenCV, PDF.js or Tesseract yet | Nothing uses them in this phase.                                              |
-| SVG for the plan editor, not Konva           | See "The editor".                                                             |
-| SVG for the homepage model                   | Keeps WebGL out of the marketing bundle. It uses the real geometry functions. |
+| Decision                                        | Reason                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| TypeScript 6.0, not 7                           | `typescript-eslint` doesn't support 7 yet.                                    |
+| ESLint 9, although end-of-life                  | `eslint-plugin-jsx-a11y` doesn't support 10. Revisit when it does.            |
+| Tailwind without shadcn/ui                      | Three small components don't need it. Add it when dialogs or menus do.        |
+| No Three.js yet                                 | Nothing uses it in this phase.                                                |
+| Lazy loading for OpenCV (15 MB), PDF.js and OCR | Only downloaded when a drawing of that kind is imported.                      |
+| SVG for the plan editor, not Konva              | See "The editor".                                                             |
+| SVG for the homepage model                      | Keeps WebGL out of the marketing bundle. It uses the real geometry functions. |
 
 ## Known limits
 
@@ -110,3 +129,9 @@ material samples, which are content. Fonts are bundled, so the app makes no thir
 - Undo history and the clipboard last until the editor is closed.
 - Wall corners are closed by extending wall ends, not by true mitring.
 - Privacy and terms pages are drafts and need legal review.
+- Recognition is tuned on generated plans. Expect corrections on real drawings. Hatched walls,
+  curves, furniture and very skewed scans are not handled.
+- Slanted walls in images are found with a Hough transform and are less accurate than square
+  ones.
+- SVG and DXF are not supported; `ingest.ts` is where they would be added.
+- An import under review is not saved; leaving the page discards it.

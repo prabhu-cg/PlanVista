@@ -129,6 +129,17 @@ export interface Annotation {
   text: string;
 }
 
+export interface ReferenceDrawing {
+  /** Key of the image in the browser's asset table. */
+  assetId: string;
+  /** Image size in pixels. */
+  width: number;
+  height: number;
+  metresPerPixel: number;
+  /** Where the image's top-left corner sits on the plan. */
+  origin: Point;
+}
+
 export interface Floor {
   id: Id;
   name: string;
@@ -143,6 +154,8 @@ export interface Floor {
   furniture: FurnitureItem[];
   dimensions: Dimension[];
   annotations: Annotation[];
+  /** The imported drawing shown underneath the plan, if this floor was traced from one. */
+  reference?: ReferenceDrawing;
 }
 
 export interface Project {
