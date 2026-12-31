@@ -52,8 +52,8 @@ export function ProductPreview() {
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-hairline bg-desk px-4 py-3 sm:px-6">
         <p className="max-w-md text-sm text-ink-muted">
-          A demonstration drawn from a sample flat’s measurements. The 2D editor is available; the
-          3D view isn’t built yet.
+          A demonstration drawn from a sample flat’s measurements. The editor builds the full 3D
+          model from your own plan.
         </p>
         <label className="flex min-w-64 flex-1 items-center gap-3 text-sm font-semibold md:max-w-sm">
           Plan

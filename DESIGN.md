@@ -79,6 +79,11 @@ selection; ochre marks focus, guides and the measurement being set. Icons are on
 (`editor/icons.tsx`, 1.75 stroke). Numbers are tabular. Problems appear as sentences in the
 inspector and as dashed danger outlines on the plan, never by colour alone.
 
+**3D** is the same workspace with the canvas swapped, chosen by the amber segmented switch.
+The model sits on `background`; its colours are building finishes (`three-d/catalogue.ts`),
+not UI tokens. Selection in 3D repeats the plan's: amber fill with ochre edges, seen through
+walls.
+
 Every dropdown shares one chevron (`global.css`). Import is a numbered five-step flow; its
 review is the editor with the drawing underneath, a tinted banner holding the two decisions,
 and dashed ochre outlines on anything recognition was unsure of.

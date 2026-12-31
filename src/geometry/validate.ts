@@ -1,8 +1,9 @@
 /** Problems worth telling the person about. Operations prevent most; imports may not. */
-import type { Floor } from '@/shared/models/types';
+import type { Floor, Point } from '@/shared/models/types';
 import { wallLength } from './measure';
 import { openingError } from './openings';
 import { isSimplePolygon, pointInPolygon } from './polygon';
+import { stairLayout } from './stairs';
 import { junctions } from './topology';
 import { cross, dot, EPS, same, sub, unit } from './vector';
 
@@ -55,6 +56,27 @@ export function validateFloor(floor: Floor): Issue[] {
     if (nested) {
       report('warning', `${nested.name} sits inside ${room.name}, so areas overlap.`, nested.id);
     }
+  }
+  for (const stair of floor.stairs ?? []) {
+    const { treads } = stairLayout(stair, floor);
+    const covered = (p: Point) => treads.some((t) => pointInPolygon(p, t.outline));
+    // Well inside the flight, so a stair built against a wall doesn't count.
+    const within = (p: Point) =>
+      [
+        [0, 0],
+        [0.08, 0],
+        [-0.08, 0],
+        [0, 0.08],
+        [0, -0.08],
+      ].every(([x = 0, y = 0]) => covered({ x: p.x + x, y: p.y + y }));
+    // Sampled along each wall: one through the middle of the flight is what matters.
+    const crossed = floor.walls.find((wall) =>
+      Array.from({ length: 81 }, (_, i) => ({
+        x: wall.start.x + ((wall.end.x - wall.start.x) * i) / 80,
+        y: wall.start.y + ((wall.end.y - wall.start.y) * i) / 80,
+      })).some(within),
+    );
+    if (crossed) report('warning', 'A flight of stairs runs through a wall.', stair.id, crossed.id);
   }
   return issues;
 }

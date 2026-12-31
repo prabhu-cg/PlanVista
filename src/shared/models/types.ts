@@ -25,6 +25,8 @@ export interface Wall {
   thickness: number;
   height: number;
   materialId?: Id;
+  /** Left out of the 3D model. */
+  hidden?: boolean;
   /** Doors and windows hosted by this wall. Derived; kept in step by the geometry engine. */
   openingIds: Id[];
 }
@@ -47,6 +49,7 @@ export interface Room {
   /** Only when it differs from the floor's ceiling height. */
   ceilingHeight?: number;
   floorMaterialId?: Id;
+  hidden?: boolean;
 }
 
 interface OpeningBase {
@@ -58,6 +61,10 @@ interface OpeningBase {
   height: number;
   /** Height of the bottom of the opening above the floor. */
   sillHeight: number;
+  /** Frame and leaf finish. */
+  materialId?: Id;
+  /** Hides the frame, leaf and glass; the hole in the wall stays. */
+  hidden?: boolean;
 }
 
 export interface Door extends OpeningBase {
@@ -114,6 +121,37 @@ export interface RenderSettings {
   shadows: boolean;
 }
 
+/** Stairs from this floor to the one above. */
+export interface Stair {
+  id: Id;
+  /** Middle of the bottom step's front edge. */
+  position: Point;
+  /** Direction of climb, in degrees clockwise from plan right. */
+  rotation: number;
+  width: number;
+  /** Depth of each tread. */
+  going: number;
+  /** Straight when absent. */
+  shape?: 'straight' | 'l' | 'u' | 'spiral';
+  /** How L and U stairs turn: on a flat landing (the default) or on wedge-shaped steps. */
+  corner?: 'landing' | 'winder';
+  /** Rest landings part way up a straight flight. */
+  landings?: number;
+  /** Space between the flights of a U, filled with a short middle flight. */
+  gap?: number;
+  turn?: 'left' | 'right';
+  materialId?: Id;
+  hidden?: boolean;
+}
+
+export interface Roof {
+  type: 'none' | 'flat' | 'gable' | 'hip';
+  /** Degrees. */
+  pitch: number;
+  overhang: number;
+  materialId?: Id;
+}
+
 /** A measurement drawn on the plan between two points. */
 export interface Dimension {
   id: Id;
@@ -154,6 +192,7 @@ export interface Floor {
   furniture: FurnitureItem[];
   dimensions: Dimension[];
   annotations: Annotation[];
+  stairs?: Stair[];
   /** The imported drawing shown underneath the plan, if this floor was traced from one. */
   reference?: ReferenceDrawing;
 }
@@ -170,4 +209,5 @@ export interface Project {
   materials: Material[];
   cameras: Camera[];
   renderSettings: RenderSettings;
+  roof?: Roof;
 }

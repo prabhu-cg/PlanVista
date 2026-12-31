@@ -2,9 +2,10 @@
 import type { Floor, Point } from '@/shared/models/types';
 import { wallLength } from './measure';
 import { pointInPolygon } from './polygon';
+import { stairCorners, treadAt } from './stairs';
 import { add, lerp, projectOnSegment, scale, unit } from './vector';
 
-export type ItemKind = 'wall' | 'room' | 'opening' | 'dimension' | 'annotation';
+export type ItemKind = 'wall' | 'room' | 'opening' | 'dimension' | 'annotation' | 'stair';
 
 export function kindOf(floor: Floor, id: string): ItemKind | null {
   if (floor.walls.some((w) => w.id === id)) return 'wall';
@@ -12,6 +13,7 @@ export function kindOf(floor: Floor, id: string): ItemKind | null {
   if (floor.openings.some((o) => o.id === id)) return 'opening';
   if (floor.dimensions.some((d) => d.id === id)) return 'dimension';
   if (floor.annotations.some((a) => a.id === id)) return 'annotation';
+  if (floor.stairs?.some((s) => s.id === id)) return 'stair';
   return null;
 }
 
@@ -60,6 +62,8 @@ export function hitTest(floor: Floor, p: Point, tolerance: number): string | nul
     .filter((hit) => hit.d <= tolerance)
     .sort((a, b) => a.d - b.d)[0];
   if (wall) return wall.w.id;
+  const stair = floor.stairs?.find((s) => treadAt(s, floor, p));
+  if (stair) return stair.id;
   const rooms = floor.rooms
     .filter((r) => pointInPolygon(p, r.polygon))
     .sort((a, b) => a.area - b.area);
@@ -83,5 +87,6 @@ export function itemsInBox(floor: Floor, a: Point, b: Point): string[] {
       .map((o) => o.id),
     ...floor.dimensions.filter((d) => inside(d.start) && inside(d.end)).map((d) => d.id),
     ...floor.annotations.filter((n) => inside(n.position)).map((n) => n.id),
+    ...(floor.stairs ?? []).filter((s) => stairCorners(s, floor).every(inside)).map((s) => s.id),
   ];
 }

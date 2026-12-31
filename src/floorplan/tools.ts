@@ -1,5 +1,5 @@
 export type Tool =
-  'select' | 'wall' | 'room' | 'door' | 'window' | 'dimension' | 'text' | 'pan' | 'zoom';
+  'select' | 'wall' | 'room' | 'door' | 'window' | 'stairs' | 'dimension' | 'text' | 'pan' | 'zoom';
 
 export const tools: { id: Tool; label: string; key: string; hint: string }[] = [
   {
@@ -17,6 +17,7 @@ export const tools: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'room', label: 'Room', key: 'r', hint: 'Drag a rectangle, or click two opposite corners.' },
   { id: 'door', label: 'Door', key: 'd', hint: 'Click a wall to place a door.' },
   { id: 'window', label: 'Window', key: 'n', hint: 'Click a wall to place a window.' },
+  { id: 'stairs', label: 'Stairs', key: 'u', hint: 'Click where the bottom step starts.' },
   {
     id: 'dimension',
     label: 'Measure',

@@ -12,6 +12,7 @@ import {
   slideOpening,
 } from '@/geometry/operations';
 import { snapPoint, type Snap } from '@/geometry/snapping';
+import { addStair } from '@/geometry/stairs';
 import { add, cross, dot, projectOnSegment, same, scale, sub, unit } from '@/geometry/vector';
 import { toPlan, zoomAt, type View } from '@/geometry/view';
 import { toAppError } from '@/shared/errors/app-error';
@@ -146,6 +147,16 @@ export function useCanvas(props: CanvasProps) {
       let id = '';
       const placed = props.onCommit((f) => {
         const result = addOpening(f, tool, near.wall.id, near.on.t * wallLength(near.wall));
+        id = result.id;
+        return result.floor;
+      });
+      if (placed) props.onSelect(new Set([id]));
+      return;
+    }
+    if (tool === 'stairs') {
+      let id = '';
+      const placed = props.onCommit((f) => {
+        const result = addStair(f, at);
         id = result.id;
         return result.floor;
       });

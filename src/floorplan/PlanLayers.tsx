@@ -2,10 +2,11 @@
 import { dimensionLine, openingSpan } from '@/geometry/hit';
 import { wallLength } from '@/geometry/measure';
 import { roomLabelPoint } from '@/geometry/operations';
+import { stairLayout } from '@/geometry/stairs';
 import { junctions } from '@/geometry/topology';
 import { add, lerp, same, scale, unit } from '@/geometry/vector';
 import { toScreen, type View } from '@/geometry/view';
-import type { Floor, Opening, Point, Wall } from '@/shared/models/types';
+import type { Floor, Opening, Point, Stair, Wall } from '@/shared/models/types';
 import { formatArea, formatLength, type Units } from '@/shared/units';
 
 export const points = (view: View, list: Point[]) =>
@@ -32,6 +33,68 @@ function beside(p: Point, wall: Wall, distance: number): Point {
   // Across for upright walls, above for level ones.
   const n = Math.abs(u.y) > Math.abs(u.x) ? { x: 1.8, y: 0 } : { x: 0, y: -1 };
   return add(p, scale(n, distance));
+}
+
+/** Treads and any landing, with an arrow along the way up. */
+function StairShape({
+  floor,
+  stair,
+  view,
+  selected,
+}: {
+  floor: Floor;
+  stair: Stair;
+  view: View;
+  selected: boolean;
+}) {
+  const { treads, path, pole } = stairLayout(stair, floor);
+  const walked = path.map((p) => toScreen(view, p));
+  const end = walked[walked.length - 1] as Point;
+  const before = walked[walked.length - 2] as Point;
+  const angle = Math.atan2(end.y - before.y, end.x - before.x);
+  const barb = (turn: number) => ({
+    x: end.x - 10 * Math.cos(angle + turn),
+    y: end.y - 10 * Math.sin(angle + turn),
+  });
+  const [first, next] = [walked[0] as Point, walked[1] as Point];
+  const length = Math.hypot(next.x - first.x, next.y - first.y) || 1;
+  const along = (d: number) => ({
+    x: first.x + ((next.x - first.x) / length) * d,
+    y: first.y + ((next.y - first.y) / length) * d,
+  });
+  // The arrow starts clear of the word "Up".
+  const clear = walked.filter((p, i) => i > 0 && Math.hypot(p.x - first.x, p.y - first.y) > 28);
+  const label = along(14);
+  const line = (list: Point[]) => list.map((p) => `${p.x},${p.y}`).join(' ');
+  return (
+    <g data-testid="stair">
+      {treads.map((tread, i) => (
+        <polygon
+          key={i}
+          points={points(view, tread.outline)}
+          className={selected ? 'fill-primary stroke-primary-text' : 'fill-card stroke-ink-muted'}
+          fillOpacity={selected ? 0.45 : 1}
+          strokeWidth={selected ? 1.5 : 1}
+        />
+      ))}
+      {pole && <polygon points={points(view, pole)} className="fill-ink-strong" />}
+      <g fill="none" className={selected ? 'stroke-primary-text' : 'stroke-ink-strong'}>
+        <polyline
+          points={line(path.length === 2 || length > 28 ? [along(28), ...walked.slice(1)] : clear)}
+        />
+        <polyline points={line([barb(0.45), end, barb(-0.45)])} />
+      </g>
+      <text
+        x={label.x}
+        y={label.y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="pointer-events-none fill-ink-strong text-xs font-semibold"
+      >
+        Up
+      </text>
+    </g>
+  );
 }
 
 function OpeningShape({
@@ -184,6 +247,15 @@ export function PlanLayers({
             strokeWidth="3"
           />
         ))}
+      {(floor.stairs ?? []).map((stair) => (
+        <StairShape
+          key={stair.id}
+          floor={floor}
+          stair={stair}
+          view={view}
+          selected={selection.has(stair.id)}
+        />
+      ))}
       {floor.openings.map((opening) => (
         <OpeningShape
           key={opening.id}

@@ -5,26 +5,27 @@ application.
 
 ## Modules (`src/`)
 
-| Module                                                 | Responsibility                                  | State       |
-| ------------------------------------------------------ | ----------------------------------------------- | ----------- |
-| `app`                                                  | Entry, routes, configuration, error screens     | In use      |
-| `marketing`                                            | Public pages                                    | In use      |
-| `dashboard`                                            | Application shell, project list, new project    | In use      |
-| `editor`                                               | Workspace: toolbar, tool rail, inspector, save  | In use      |
-| `floorplan`                                            | SVG canvas, pointer handling, starter templates | In use      |
-| `geometry`                                             | The floor-plan engine. No UI, no storage        | In use      |
-| `import`                                               | Drawing import and recognition                  | In use      |
-| `storage`                                              | Dexie database, projects and drawing assets     | In use      |
-| `shared`                                               | Data contracts, units, errors, notifications    | In use      |
-| `design-system`                                        | Tokens, global styles, base components          | In use      |
-| `three-d`, `interior`, `assets`, `rendering`, `export` | See each README                                 | Not started |
+| Module                                      | Responsibility                                      | State       |
+| ------------------------------------------- | --------------------------------------------------- | ----------- |
+| `app`                                       | Entry, routes, configuration, error screens         | In use      |
+| `marketing`                                 | Public pages                                        | In use      |
+| `dashboard`                                 | Application shell, project list, new project        | In use      |
+| `editor`                                    | Workspace: toolbar, tool rail, inspector, save      | In use      |
+| `floorplan`                                 | SVG canvas, pointer handling, starter templates     | In use      |
+| `geometry`                                  | The floor-plan engine. No UI, no storage            | In use      |
+| `import`                                    | Drawing import and recognition                      | In use      |
+| `storage`                                   | Dexie database, projects and drawing assets         | In use      |
+| `shared`                                    | Data contracts, units, errors, notifications        | In use      |
+| `design-system`                             | Tokens, global styles, base components              | In use      |
+| `three-d`                                   | 3D generation from the model, viewport, walkthrough | Built       |
+| `interior`, `assets`, `rendering`, `export` | See each README                                     | Not started |
 
 ESLint enforces that marketing and application code don't import each other, and that
 `shared`, `geometry` and `design-system` don't import feature modules.
 
 ## Geometry engine
 
-`geometry` holds the single source of truth that the 2D editor uses and the 3D renderer will.
+`geometry` holds the single source of truth that both the 2D editor and the 3D view use.
 
 - **Operations are pure** (`operations.ts`): a floor goes in, a new floor comes out. A change
   that isn't allowed throws `AppError('validation')` and nothing is altered.
@@ -38,7 +39,7 @@ ESLint enforces that marketing and application code don't import each other, and
 - **Checks** (`validate.ts`) report open ends, detached walls, crossing or overlapping walls,
   bad room outlines and openings that don't fit.
 - **The store** (`store.ts`) holds the project, a 200-step undo history, and emits an event
-  naming the changed floors. The 3D view will subscribe to it.
+  naming the changed floors. The 3D view renders the same snapshot.
 - `view.ts` converts between plan metres and screen pixels; `snapping.ts` and `hit.ts` keep
   pointer maths out of the components.
 
@@ -82,7 +83,7 @@ title and description, from `marketing/seo.ts`. Page bodies are still rendered i
 
 - Contracts: `shared/models/types.ts`. Zod schemas in `schema.ts` are typed against them,
   so the two can't silently drift.
-- Lengths are metres. Plan x is right, y is down; z is up. Three.js mapping will be
+- Lengths are metres. Plan x is right, y is down; z is up. Three.js mapping is
   `(x, y, z)` to `(x, z, y)`. A project's `units` changes only how lengths are shown and typed.
 - A `Project` holds `floors`; each floor holds its walls, rooms, openings and furniture.
   Rooms and openings refer to walls by id, so a shared wall exists once.
@@ -112,10 +113,30 @@ material samples, which are content. Fonts are bundled, so the app makes no thir
 | TypeScript 6.0, not 7                           | `typescript-eslint` doesn't support 7 yet.                                    |
 | ESLint 9, although end-of-life                  | `eslint-plugin-jsx-a11y` doesn't support 10. Revisit when it does.            |
 | Tailwind without shadcn/ui                      | Three small components don't need it. Add it when dialogs or menus do.        |
-| No Three.js yet                                 | Nothing uses it in this phase.                                                |
+| Three.js with React Three Fiber, no drei        | Only orbit controls are needed, and three ships them.                         |
+| polygon-clipping                                | Wall outlines, openings and slabs are polygon differences and unions.         |
 | Lazy loading for OpenCV (15 MB), PDF.js and OCR | Only downloaded when a drawing of that kind is imported.                      |
 | SVG for the plan editor, not Konva              | See "The editor".                                                             |
 | SVG for the homepage model                      | Keeps WebGL out of the marketing bundle. It uses the real geometry functions. |
+
+## The 3D model
+
+`three-d/generate.ts` is a pure function from the project to triangle lists; it has no React
+or WebGL, so its geometry is unit-tested. Nothing 3D is saved. An unchanged floor keeps its
+object identity in the store, so its meshes are reused and only edited floors are rebuilt.
+
+- Walls are mitred outlines, trimmed against each other at T-junctions and crossings, then
+  extruded in horizontal bands. In each band the openings that cross it are subtracted, which
+  leaves real holes with reveals, sills and heads. No runtime solid-geometry library.
+- Pitched roofs split the outline into its maximal rectangles, give each a simple roof and
+  keep the highest surface at every point, which forms the valleys between wings.
+- Walking takes the floor or stair tread nearest in height, within one step of 40 cm, so
+  stairs can't be entered from the side and floors aren't there over a stairwell.
+- Cutaway stops the extrusion at the chosen height, so cut walls stay closed.
+- 3D editing calls the same geometry operations as the plan. A new ceiling height restacks
+  the floors above in the store.
+- `Floor.stairs`, `Project.roof`, `hidden` and opening finishes are optional fields, so
+  existing projects need no migration.
 
 ## Known limits
 

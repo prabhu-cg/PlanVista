@@ -2,7 +2,7 @@ import type { Floor, Material, Project } from './types';
 
 export const DEFAULT_CEILING_M = 2.7;
 /** Structural depth added between storeys when stacking floors. */
-const SLAB_M = 0.25;
+export const SLAB_M = 0.25;
 
 /** Starting finishes. Their colours are project data, not interface colours. */
 export function defaultMaterials(): Material[] {

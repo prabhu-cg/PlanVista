@@ -6,6 +6,7 @@ import {
   addRoom,
   addWall,
   joinWalls,
+  moveSelection,
   resizeRoom,
   roomSize,
   setWallLength,
@@ -14,9 +15,11 @@ import {
   updateRoom,
   updateWall,
 } from '@/geometry/operations';
+import { DEFAULT_ROOF, setCeiling, stairRise, stairSteps, updateStair } from '@/geometry/stairs';
 import type { Issue } from '@/geometry/validate';
 import type { Tool } from '@/floorplan/tools';
-import type { Floor, Opening, Project, RoomType } from '@/shared/models/types';
+import type { Floor, Opening, Project, Roof, RoomType, Stair } from '@/shared/models/types';
+import { materialOptions, withMaterial } from '@/three-d/catalogue';
 import { formatArea, formatLength, parseLength, type Units } from '@/shared/units';
 import { LengthInput, SelectInput, TextInput } from './fields';
 
@@ -39,6 +42,9 @@ export interface InspectorProps {
   onSelect: (ids: ReadonlySet<string>) => void;
   /** Returns why a change was refused, or null when it was applied. */
   apply: (change: (floor: Floor) => Floor) => string | null;
+  applyProject: (change: (project: Project) => Project) => void;
+  /** Adds a storey with this floor's layout. Absent when no more can be added. */
+  onAddFloorAbove: (() => void) | undefined;
   onDelete: () => void;
   onDuplicate: () => void;
   issues: Issue[];
@@ -174,10 +180,112 @@ function Actions({ onDelete, onDuplicate }: Pick<InspectorProps, 'onDelete' | 'o
   );
 }
 
+function Visible({
+  hidden,
+  onChange,
+}: {
+  hidden: boolean | undefined;
+  onChange: (hidden: boolean | undefined) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2">
+      <input
+        type="checkbox"
+        checked={!hidden}
+        onChange={(event) => onChange(event.target.checked ? undefined : true)}
+        className="accent-primary-text"
+      />
+      Show in 3D
+    </label>
+  );
+}
+
+/** Applies a finish, adding it to the project in the same step. */
+function Finish({
+  label = 'Finish',
+  value,
+  project,
+  floor,
+  applyProject,
+  change,
+}: {
+  label?: string;
+  value: string | undefined;
+  project: Project;
+  floor: Floor;
+  applyProject: InspectorProps['applyProject'];
+  change: (floor: Floor, materialId: string | undefined) => Floor;
+}) {
+  return (
+    <SelectInput
+      label={label}
+      value={value ?? ''}
+      options={materialOptions(project)}
+      onChange={(id) =>
+        applyProject((p) => ({
+          ...(id ? withMaterial(p, id) : p),
+          floors: p.floors.map((f) => (f.id === floor.id ? change(f, id || undefined) : f)),
+        }))
+      }
+    />
+  );
+}
+
+function RoofPanel({ project, units, applyProject }: InspectorProps & { units: Units }) {
+  const roof = project.roof ?? DEFAULT_ROOF;
+  const set = (patch: Partial<Roof>) =>
+    applyProject((p) => ({ ...p, roof: { ...(p.roof ?? DEFAULT_ROOF), ...patch } }));
+  const pitched = roof.type === 'gable' || roof.type === 'hip';
+  return (
+    <Panel title="Roof">
+      <SelectInput
+        label="Shape"
+        value={roof.type}
+        options={[
+          ['none', 'None'],
+          ['flat', 'Flat'],
+          ['gable', 'Gable'],
+          ['hip', 'Hip'],
+        ]}
+        onChange={(type) => set({ type })}
+      />
+      {pitched && (
+        <SelectInput
+          label="Pitch"
+          value={String(roof.pitch)}
+          options={[15, 22, 30, 35, 40, 45].map((d) => [String(d), `${d}°`])}
+          onChange={(pitch) => set({ pitch: Number(pitch) })}
+        />
+      )}
+      {roof.type !== 'none' && (
+        <>
+          <LengthInput
+            label="Overhang"
+            units={units}
+            value={roof.overhang}
+            onCommit={(overhang) => {
+              if (overhang > 2) return 'Use 2 m or less.';
+              set({ overhang });
+              return null;
+            }}
+          />
+          <p className="text-xs text-ink-muted">
+            Shown in the perspective, orthographic and walk views.
+            {pitched &&
+              ' It follows the top floor’s outline. Angled walls with an inward corner get a rectangle instead.'}
+          </p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function Selected(props: InspectorProps & { id: string }) {
   const { floor, project, apply, id, onDelete, onDuplicate } = props;
   const units = project.units;
   const kind = kindOf(floor, id);
+  const { applyProject } = props;
+  const finishProps = { project, floor, applyProject };
 
   if (kind === 'wall') {
     const wall = floor.walls.find((w) => w.id === id);
@@ -202,14 +310,30 @@ function Selected(props: InspectorProps & { id: string }) {
           value={wall.height}
           onCommit={(height) => apply((f) => updateWall(f, id, { height }))}
         />
-        <SelectInput
-          label="Finish"
-          value={wall.materialId ?? ''}
-          options={[
-            ['', 'None'],
-            ...project.materials.map((m): [string, string] => [m.id, m.name]),
-          ]}
-          onChange={(materialId) => apply((f) => updateWall(f, id, { materialId }))}
+        {(['x', 'y'] as const).map((axis) => (
+          <LengthInput
+            key={axis}
+            label={`Start ${axis.toUpperCase()}`}
+            units={units}
+            value={wall.start[axis]}
+            onCommit={(v) =>
+              apply((f) =>
+                moveSelection(f, new Set([id]), {
+                  x: axis === 'x' ? v - wall.start.x : 0,
+                  y: axis === 'y' ? v - wall.start.y : 0,
+                }),
+              )
+            }
+          />
+        ))}
+        <Finish
+          {...finishProps}
+          value={wall.materialId}
+          change={(f, materialId) => updateWall(f, id, { materialId })}
+        />
+        <Visible
+          hidden={wall.hidden}
+          onChange={(hidden) => apply((f) => updateWall(f, id, { hidden }))}
         />
         <Fact label="Openings" value={String(wall.openingIds.length)} />
         <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
@@ -262,6 +386,16 @@ function Selected(props: InspectorProps & { id: string }) {
               updateRoom(f, id, { ceilingHeight: v === f.ceilingHeight ? undefined : v }),
             )
           }
+        />
+        <Finish
+          {...finishProps}
+          label="Floor"
+          value={room.floorMaterialId}
+          change={(f, floorMaterialId) => updateRoom(f, id, { floorMaterialId })}
+        />
+        <Visible
+          hidden={room.hidden}
+          onChange={(hidden) => apply((f) => updateRoom(f, id, { hidden }))}
         />
         <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
       </Panel>
@@ -341,6 +475,147 @@ function Selected(props: InspectorProps & { id: string }) {
             onChange={(swing) => set({ swing })}
           />
         )}
+        {opening.kind === 'window' && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              const wall = floor.walls.find((w) => w.id === opening.wallId);
+              if (wall) set({ sillHeight: 0, height: wall.height });
+            }}
+          >
+            Make floor to ceiling
+          </Button>
+        )}
+        <Finish
+          {...finishProps}
+          label="Frame"
+          value={opening.materialId}
+          change={(f, materialId) => updateOpening(f, id, { materialId })}
+        />
+        <Visible hidden={opening.hidden} onChange={(hidden) => set({ hidden })} />
+        <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
+      </Panel>
+    );
+  }
+
+  if (kind === 'stair') {
+    const stair = floor.stairs?.find((s) => s.id === id);
+    if (!stair) return null;
+    const rise = stairRise(floor);
+    const set = (patch: Partial<Stair>) => apply((f) => updateStair(f, id, patch));
+    const above = project.floors.some((f) => f.level === floor.level + 1);
+    return (
+      <Panel title="Stairs">
+        {(['x', 'y'] as const).map((axis) => (
+          <LengthInput
+            key={axis}
+            label={`Start ${axis.toUpperCase()}`}
+            units={units}
+            value={stair.position[axis]}
+            onCommit={(v) => set({ position: { ...stair.position, [axis]: v } })}
+          />
+        ))}
+        <SelectInput
+          label="Shape"
+          value={stair.shape ?? 'straight'}
+          options={[
+            ['straight', 'Straight'],
+            ['l', 'L-shaped'],
+            ['u', 'U-shaped'],
+            ['spiral', 'Spiral'],
+          ]}
+          onChange={(shape) => set({ shape: shape as NonNullable<Stair['shape']> })}
+        />
+        {(stair.shape ?? 'straight') === 'straight' && (
+          <SelectInput
+            label="Landings"
+            value={String(stair.landings ?? 0)}
+            options={[
+              ['0', 'None'],
+              ['1', 'One'],
+              ['2', 'Two'],
+            ]}
+            onChange={(v) => set({ landings: Number(v) })}
+          />
+        )}
+        {stair.shape && stair.shape !== 'straight' && (
+          <SelectInput
+            label="Turns"
+            value={stair.turn ?? 'right'}
+            options={[
+              ['right', 'Right'],
+              ['left', 'Left'],
+            ]}
+            onChange={(turn) => set({ turn: turn as NonNullable<Stair['turn']> })}
+          />
+        )}
+        {(stair.shape === 'l' || stair.shape === 'u') && (
+          <SelectInput
+            label="Corners"
+            value={stair.corner ?? 'landing'}
+            options={[
+              ['landing', 'Landing'],
+              ['winder', 'Winders'],
+            ]}
+            onChange={(corner) => set({ corner: corner as NonNullable<Stair['corner']> })}
+          />
+        )}
+        {stair.shape === 'u' && (
+          <>
+            <LengthInput
+              label="Gap"
+              units={units}
+              value={stair.gap ?? 0}
+              onCommit={(gap) => set({ gap })}
+            />
+            <p className="text-xs text-ink-muted">
+              A gap adds a short middle flight, with a turn at each end of it.
+            </p>
+          </>
+        )}
+        <SelectInput
+          label="Climbs to"
+          value={String(stair.rotation)}
+          options={[
+            ['0', 'Right'],
+            ['90', 'Down'],
+            ['180', 'Left'],
+            ['270', 'Up'],
+          ]}
+          onChange={(v) => set({ rotation: Number(v) })}
+        />
+        <LengthInput
+          label="Width"
+          units={units}
+          value={stair.width}
+          onCommit={(width) => set({ width })}
+        />
+        <LengthInput
+          label="Tread"
+          units={units}
+          value={stair.going}
+          onCommit={(going) => set({ going })}
+        />
+        <Fact
+          label="Steps"
+          value={`${stairSteps(rise)}, each ${formatLength(rise / stairSteps(rise), units)} high`}
+        />
+        {!above && (
+          <>
+            <p className="text-xs text-ink-muted">
+              There’s no floor above for these stairs to lead to yet.
+            </p>
+            {props.onAddFloorAbove && (
+              <Button onClick={props.onAddFloorAbove}>Add floor above with these walls</Button>
+            )}
+          </>
+        )}
+        <Finish
+          {...finishProps}
+          value={stair.materialId}
+          change={(f, materialId) => updateStair(f, id, { materialId })}
+        />
+        <Visible hidden={stair.hidden} onChange={(hidden) => set({ hidden })} />
         <Actions onDelete={onDelete} onDuplicate={onDuplicate} />
       </Panel>
     );
@@ -416,16 +691,14 @@ export function Inspector(props: InspectorProps) {
             label="Ceiling"
             units={units}
             value={floor.ceilingHeight}
-            onCommit={(ceilingHeight) =>
-              ceilingHeight >= 2 && ceilingHeight <= 6
-                ? apply((f) => ({ ...f, ceilingHeight }))
-                : 'Use a height between 2 m and 6 m.'
-            }
+            onCommit={(ceilingHeight) => apply((f) => setCeiling(f, ceilingHeight))}
           />
           <Fact label="Rooms" value={String(floor.rooms.length)} />
           <Fact label="Room area" value={formatArea(total, units)} />
         </Panel>
       )}
+
+      {selection.size === 0 && <RoofPanel {...props} units={units} />}
 
       <Panel title={issues.length ? `Checks (${issues.length})` : 'Checks'}>
         {issues.length === 0 ? (
@@ -475,6 +748,15 @@ export function Inspector(props: InspectorProps) {
           id: o.id,
           label: capital(openingName(o)),
           detail: formatLength(o.width, units),
+        }))}
+      />
+      <ItemList
+        title="Stairs"
+        onSelect={select}
+        items={(floor.stairs ?? []).map((st, i) => ({
+          id: st.id,
+          label: `Stairs ${i + 1}`,
+          detail: formatLength(st.width, units),
         }))}
       />
       <ItemList

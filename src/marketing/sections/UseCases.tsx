@@ -99,7 +99,7 @@ export function UseCases() {
       id="use-cases"
       ground="desk"
       title="Who it’s for"
-      intro="Four ways people will use it. The drawings come from one sample flat; 3D views, finishes and sharing are planned."
+      intro="Four ways people will use it. The drawings come from one sample flat; Furnishing, rendering and sharing are planned."
     >
       <div className="space-y-16 md:space-y-24">
         {cases.map((item, index) => (

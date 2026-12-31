@@ -14,8 +14,8 @@ const features: [string, string, Availability][] = [
   ],
   [
     'Automatic 3D generation',
-    'Build walls, openings and floors in 3D from the plan’s measurements.',
-    'planned',
+    'Walls, openings, floors, stairs and roofs in 3D, built from the plan’s measurements.',
+    'available',
   ],
   ['Interior design studio', 'Furnish rooms and try paints, woods, tiles and fabrics.', 'planned'],
   [
@@ -23,11 +23,11 @@ const features: [string, string, Availability][] = [
     'Make lit still images of a room, with the sun where you set it.',
     'planned',
   ],
-  ['Interactive walkthrough', 'Move through the home at eye height.', 'planned'],
+  ['Interactive walkthrough', 'Move through the home at eye height.', 'available'],
   [
     'Multi-floor modelling',
-    'Draw each storey with its own rooms and ceiling height. Modelling them in 3D comes later.',
-    'partial',
+    'Draw each storey with its own rooms and ceiling height, and join them with stairs.',
+    'available',
   ],
   ['Export and sharing', 'Take your plans and images to a builder, client or buyer.', 'planned'],
 ];

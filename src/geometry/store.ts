@@ -3,6 +3,7 @@
  * 3D view can subscribe to the same geometry events.
  */
 import type { Floor, Project } from '@/shared/models/types';
+import { restack } from './stairs';
 
 export interface GeometryEvent {
   type: 'change' | 'undo' | 'redo';
@@ -30,8 +31,10 @@ export function createGeometryStore(initial: Project) {
 
   /** Records one undoable change. A change that returns the same object is ignored. */
   const update = (change: (current: Project) => Project) => {
-    const next = change(project);
-    if (next === project) return;
+    const changed = change(project);
+    if (changed === project) return;
+    // A new ceiling height moves every floor above.
+    const next = restack(changed);
     const before = project;
     past = [...past.slice(1 - HISTORY_LIMIT), before];
     future = [];

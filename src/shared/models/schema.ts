@@ -17,6 +17,7 @@ const wall = z.object({
   thickness: length,
   height: length,
   materialId: id.optional(),
+  hidden: z.boolean().optional(),
   openingIds: z.array(id),
 });
 
@@ -30,6 +31,7 @@ const room = z.object({
   area: z.number().finite().min(0),
   ceilingHeight: length.optional(),
   floorMaterialId: id.optional(),
+  hidden: z.boolean().optional(),
 });
 
 const openingBase = {
@@ -39,6 +41,8 @@ const openingBase = {
   width: length,
   height: length,
   sillHeight: z.number().finite().min(0),
+  materialId: id.optional(),
+  hidden: z.boolean().optional(),
 };
 
 const opening = z.discriminatedUnion('kind', [
@@ -80,6 +84,24 @@ export const floorSchema: z.ZodType<Floor> = z
     furniture: z.array(furniture),
     dimensions: z.array(z.object({ id, start: point, end: point, offset: coordinate })),
     annotations: z.array(z.object({ id, position: point, text: z.string().min(1).max(200) })),
+    stairs: z
+      .array(
+        z.object({
+          id,
+          position: point,
+          rotation: coordinate,
+          width: length,
+          going: length,
+          shape: z.enum(['straight', 'l', 'u', 'spiral']).optional(),
+          corner: z.enum(['landing', 'winder']).optional(),
+          landings: z.number().int().min(0).max(2).optional(),
+          gap: z.number().min(0).max(1.5).optional(),
+          turn: z.enum(['left', 'right']).optional(),
+          materialId: id.optional(),
+          hidden: z.boolean().optional(),
+        }),
+      )
+      .optional(),
     reference: z
       .object({
         assetId: id,
@@ -146,6 +168,14 @@ export const projectSchema: z.ZodType<Project> = z.object({
       fieldOfView: z.number().min(10).max(120),
     }),
   ),
+  roof: z
+    .object({
+      type: z.enum(['none', 'flat', 'gable', 'hip']),
+      pitch: z.number().min(5).max(60),
+      overhang: z.number().min(0).max(2),
+      materialId: id.optional(),
+    })
+    .optional(),
   renderSettings: z.object({
     quality: z.enum(['draft', 'standard', 'high']),
     width: z.number().int().positive(),

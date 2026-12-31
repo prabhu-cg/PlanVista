@@ -3,7 +3,7 @@ export const pageMeta = {
   '/': {
     title: 'PlanVista: your floor plan, brought to life',
     description:
-      'PlanVista turns 2D floor plans into 3D homes in your browser. Draw floor plans today; 3D is in development.',
+      'PlanVista turns 2D floor plans into 3D homes in your browser. Draw or import a plan, then view it in 3D.',
   },
   '/features': {
     title: 'Features · PlanVista',

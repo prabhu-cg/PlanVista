@@ -7,8 +7,29 @@ browser's IndexedDB, with no account or server.
 
 **Current state: Phase 3 (plan import).** You can draw walls and rooms, place doors and
 windows, measure and annotate, work in metric or imperial over several floors, start from five
-editable templates, and import a PNG, JPG or PDF drawing and correct what was recognised. 3D,
-furnishing and export are not built, and the website says so.
+editable templates, and import a PNG, JPG or PDF drawing and correct what was recognised. The same plan is shown as a 3D model (see below). Furnishing, rendering and export are
+not built, and the website says so.
+
+## 3D model
+
+Switch between **2D plan** and **3D model** at the top of the editor. Both show the same
+project, with one selection and one undo history.
+
+- **Views:** dollhouse, perspective, orthographic, top down, cutaway and walk through.
+- **Camera:** drag to orbit, right-drag to pan, scroll to zoom. With the model focused,
+  left/right turn, `+`/`-` zoom and `0` resets. Walking uses `W A S D` and the arrows.
+- **Editing:** select a wall, floor, door, window or stair to change its size, position,
+  finish or visibility. Stairs are placed on the plan with `U`; the roof is set in
+  Properties when nothing is selected.
+
+Stairs can be straight (with up to two rest landings), L-shaped, U-shaped or spiral, turning
+either way. L and U stairs turn on landings or winders, and a U can have a gap with a short
+middle flight. Walk mode climbs them all.
+Gable and hip roofs follow the top floor's outline, with valleys where wings meet.
+
+Limits: where angled walls make an inward
+corner, a pitched roof covers the surrounding rectangle instead; objects are not dragged in
+3D, only edited by value; there are no textures, shadows or furniture yet.
 
 ## Requirements
 
@@ -54,18 +75,18 @@ so nothing is fetched from a CDN. Only English labels are read.
 
 ## Editor shortcuts
 
-| Keys                               | Action                                                     |
-| ---------------------------------- | ---------------------------------------------------------- |
-| V W R D N M T H Z                  | Select, Wall, Room, Door, Window, Measure, Text, Pan, Zoom |
-| Ctrl/⌘ Z, Ctrl/⌘ Shift Z or Ctrl Y | Undo, redo                                                 |
-| Ctrl/⌘ C, V, D, A                  | Copy, paste, duplicate, select all                         |
-| Delete                             | Delete the selection                                       |
-| Arrows (Shift for larger steps)    | Nudge the selection, with the plan focused                 |
-| G, S                               | Grid, snapping                                             |
-| + - 0                              | Zoom in, zoom out, fit                                     |
-| Space drag, wheel                  | Pan                                                        |
-| Ctrl/⌘ wheel                       | Zoom                                                       |
-| Digits then Enter                  | Exact length while drawing a wall                          |
+| Keys                               | Action                                                             |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| V W R D N U M T H Z                | Select, Wall, Room, Door, Window, Stairs, Measure, Text, Pan, Zoom |
+| Ctrl/⌘ Z, Ctrl/⌘ Shift Z or Ctrl Y | Undo, redo                                                         |
+| Ctrl/⌘ C, V, D, A                  | Copy, paste, duplicate, select all                                 |
+| Delete                             | Delete the selection                                               |
+| Arrows (Shift for larger steps)    | Nudge the selection, with the plan focused                         |
+| G, S                               | Grid, snapping                                                     |
+| + - 0                              | Zoom in, zoom out, fit                                             |
+| Space drag, wheel                  | Pan                                                                |
+| Ctrl/⌘ wheel                       | Zoom                                                               |
+| Digits then Enter                  | Exact length while drawing a wall                                  |
 
 ## Configuration
 

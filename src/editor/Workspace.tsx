@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { floorAbove } from '@/geometry/stairs';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { Canvas } from '@/floorplan/Canvas';
 import { applyTemplate, templates } from '@/floorplan/templates';
 import { gridSizeFor, tools, type Tool } from '@/floorplan/tools';
@@ -37,6 +39,11 @@ export interface Review {
   }) => ReactNode;
   actions: (project: Project) => ReactNode;
 }
+
+/** three.js is only downloaded when the model is first looked at. */
+const Viewport3D = lazy(async () => ({
+  default: (await import('@/three-d/view3d/Viewport3D')).Viewport3D,
+}));
 
 const MAX_FLOORS = 10;
 const isTyping = (target: EventTarget | null) =>
@@ -126,6 +133,12 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   const size = useRef({ width: 0, height: 0 });
   const fitted = useRef<string>(undefined);
   const units = project.units;
+  const [params, setParams] = useSearchParams();
+  const modelling = params.get('view') === '3d';
+  const showModel = (on: boolean) => {
+    setTool('select');
+    setParams(on ? { view: '3d' } : {}, { replace: true });
+  };
   const storedUrl = useDrawingUrl(review ? undefined : floor.reference?.assetId);
   const drawingUrl = review?.drawingUrl ?? storedUrl;
   const [showDrawing, setShowDrawing] = useState(true);
@@ -136,9 +149,14 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
   // Undo can remove things that were selected.
   const selection = new Set(
     [...selected].filter((id) =>
-      [floor.walls, floor.rooms, floor.openings, floor.dimensions, floor.annotations].some((list) =>
-        list.some((item) => item.id === id),
-      ),
+      [
+        floor.walls,
+        floor.rooms,
+        floor.openings,
+        floor.dimensions,
+        floor.annotations,
+        floor.stairs ?? [],
+      ].some((list) => list.some((item) => item.id === id)),
     ),
   );
 
@@ -170,6 +188,12 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
       setMessage(appError.message);
       return appError.message;
     }
+  };
+
+  /** A change that reaches beyond the current floor, as one undo step. */
+  const applyProject = (change: (project: Project) => Project) => {
+    store.update(change);
+    setMessage('');
   };
 
   const remove = () => {
@@ -213,9 +237,9 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
     if (next) fit(next);
   };
 
-  const addFloor = () => {
+  const addFloor = (copyLayout = false) => {
     const level = Math.max(...project.floors.map((f) => f.level)) + 1;
-    const next = createFloor(level, floor.ceilingHeight);
+    const next = copyLayout ? floorAbove(floor, level) : createFloor(level, floor.ceilingHeight);
     store.update((p) => ({ ...p, floors: [...p.floors, next] }));
     setFloorId(next.id);
     setSelected(new Set());
@@ -237,7 +261,14 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
       if (key === 'a') {
         done();
         return setSelected(
-          new Set([...floor.walls, ...floor.dimensions, ...floor.annotations].map((i) => i.id)),
+          new Set(
+            [
+              ...floor.walls,
+              ...floor.dimensions,
+              ...floor.annotations,
+              ...(floor.stairs ?? []),
+            ].map((i) => i.id),
+          ),
         );
       }
       return;
@@ -245,6 +276,8 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
     if (event.altKey) return;
     if (key === 'delete' || key === 'backspace') return (done(), remove());
     if (key === 'escape') return selection.size ? setSelected(new Set()) : setTool('select');
+    // The rest are drawing keys, which mean nothing to the model.
+    if (modelling) return;
     if (key === 'g') return setGrid((v) => !v);
     if (key === 's') return setSnap((v) => !v);
     if (key === '+' || key === '=') return zoom(1.25);
@@ -301,6 +334,28 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             name={project.name}
             onRename={(name) => store.update((p) => ({ ...p, name }))}
           />
+          <div
+            role="group"
+            aria-label="Workspace"
+            className="flex shrink-0 rounded-full border border-control p-0.5"
+          >
+            {(
+              [
+                [false, '2D plan'],
+                [true, '3D model'],
+              ] as const
+            ).map(([on, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={modelling === on}
+                onClick={() => showModel(on)}
+                className="min-h-8 rounded-full px-3 font-semibold whitespace-nowrap text-ink-muted aria-pressed:bg-primary aria-pressed:text-on-primary"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <Group label="Floors">
             <select
               aria-label="Floor"
@@ -317,7 +372,7 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             <ToolbarButton
               icon="plus"
               label="Add floor"
-              onClick={addFloor}
+              onClick={() => addFloor()}
               disabled={project.floors.length >= MAX_FLOORS}
             />
           </Group>
@@ -367,46 +422,65 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
               disabled={!selection.size}
             />
           </Group>
-          <Group label="View">
-            <ToolbarButton
-              icon="grid"
-              label="Grid"
-              shortcut="G"
-              pressed={grid}
-              onClick={() => setGrid(!grid)}
-            />
-            <ToolbarButton
-              icon="snap"
-              label="Snap"
-              shortcut="S"
-              pressed={snap}
-              onClick={() => setSnap(!snap)}
-            />
-            <ToolbarButton icon="minus" label="Zoom out" shortcut="-" onClick={() => zoom(0.8)} />
-            <ToolbarButton icon="plus" label="Zoom in" shortcut="+" onClick={() => zoom(1.25)} />
-            <ToolbarButton icon="fit" label="Fit plan" shortcut="0" onClick={() => fit(floor)} />
-          </Group>
-          {floor.reference && drawingUrl && (
-            <Group label="Imported drawing">
-              <ToolbarButton
-                icon="drawing"
-                label="Show drawing"
-                pressed={showDrawing}
-                onClick={() => setShowDrawing(!showDrawing)}
-              />
-              {showDrawing && (
-                <input
-                  type="range"
-                  aria-label="Drawing opacity"
-                  min="0.1"
-                  max="1"
-                  step="0.1"
-                  value={opacity}
-                  onChange={(e) => setOpacity(Number(e.target.value))}
-                  className="w-20 shrink-0 accent-primary-text"
+          {!modelling && (
+            <>
+              <Group label="View">
+                <ToolbarButton
+                  icon="grid"
+                  label="Grid"
+                  shortcut="G"
+                  pressed={grid}
+                  onClick={() => setGrid(!grid)}
                 />
+                <ToolbarButton
+                  icon="snap"
+                  label="Snap"
+                  shortcut="S"
+                  pressed={snap}
+                  onClick={() => setSnap(!snap)}
+                />
+                <ToolbarButton
+                  icon="minus"
+                  label="Zoom out"
+                  shortcut="-"
+                  onClick={() => zoom(0.8)}
+                />
+                <ToolbarButton
+                  icon="plus"
+                  label="Zoom in"
+                  shortcut="+"
+                  onClick={() => zoom(1.25)}
+                />
+                <ToolbarButton
+                  icon="fit"
+                  label="Fit plan"
+                  shortcut="0"
+                  onClick={() => fit(floor)}
+                />
+              </Group>
+              {floor.reference && drawingUrl && (
+                <Group label="Imported drawing">
+                  <ToolbarButton
+                    icon="drawing"
+                    label="Show drawing"
+                    pressed={showDrawing}
+                    onClick={() => setShowDrawing(!showDrawing)}
+                  />
+                  {showDrawing && (
+                    <input
+                      type="range"
+                      aria-label="Drawing opacity"
+                      min="0.1"
+                      max="1"
+                      step="0.1"
+                      value={opacity}
+                      onChange={(e) => setOpacity(Number(e.target.value))}
+                      className="w-20 shrink-0 accent-primary-text"
+                    />
+                  )}
+                </Group>
               )}
-            </Group>
+            </>
           )}
           <select
             aria-label="Units"
@@ -429,71 +503,93 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
       </div>
 
       <div className="relative flex min-h-0 flex-1">
-        <div
-          role="toolbar"
-          aria-label="Drawing tools"
-          aria-orientation="vertical"
-          className="flex w-16 shrink-0 flex-col gap-1 overflow-y-auto border-r border-hairline bg-desk p-1"
-        >
-          {tools.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tool === t.id}
-              aria-keyshortcuts={t.key.toUpperCase()}
-              title={`${t.label} (${t.key.toUpperCase()})`}
-              onClick={() => setTool(t.id)}
-              className="flex shrink-0 flex-col items-center gap-0.5 rounded-menu py-1.5 text-[0.6875rem] font-medium text-ink-muted hover:bg-sand hover:text-ink-strong aria-pressed:bg-primary aria-pressed:text-on-primary"
-            >
-              <Icon name={t.id} />
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {!modelling && (
+          <div
+            role="toolbar"
+            aria-label="Drawing tools"
+            aria-orientation="vertical"
+            className="flex w-16 shrink-0 flex-col gap-1 overflow-y-auto border-r border-hairline bg-desk p-1"
+          >
+            {tools.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={tool === t.id}
+                aria-keyshortcuts={t.key.toUpperCase()}
+                title={`${t.label} (${t.key.toUpperCase()})`}
+                onClick={() => setTool(t.id)}
+                className="flex shrink-0 flex-col items-center gap-0.5 rounded-menu py-1.5 text-[0.6875rem] font-medium text-ink-muted hover:bg-sand hover:text-ink-strong aria-pressed:bg-primary aria-pressed:text-on-primary"
+              >
+                <Icon name={t.id} />
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <Canvas
-            floor={floor}
-            tool={tool}
-            units={units}
-            view={view}
-            onView={setView}
-            onSize={onSize}
-            grid={grid}
-            underlay={underlay}
-            doubted={review?.doubted}
-            snap={snap}
-            selection={selection}
-            onSelect={setSelected}
-            onCommit={(change) => apply(change) === null}
-            onMessage={setMessage}
-            onCursor={setCursor}
-          />
-          {/* Steps aside as soon as a drawing tool is picked. */}
-          {floor.walls.length === 0 && tool === 'select' && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-              <div className="pointer-events-auto max-w-sm rounded-card border border-hairline-strong bg-card p-5 text-center">
-                <p className="font-semibold text-ink-strong">This floor is empty</p>
-                <p className="mt-1 text-ink-muted">
-                  Pick Wall (W) or Room (R) to draw, or start from a plan you can edit.
+          {modelling ? (
+            <Suspense
+              fallback={
+                <p role="status" className="p-6">
+                  Building the model…
                 </p>
-                <div className="mt-3 flex flex-wrap justify-center gap-2">
-                  {templates.map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onClick={() => {
-                        let next = floor;
-                        if (apply((f) => (next = applyTemplate(f, template))) === null) fit(next);
-                      }}
-                      className="min-h-9 rounded-full border border-hairline-strong px-3 font-medium text-ink-strong hover:bg-sand"
-                    >
-                      {template.name}
-                    </button>
-                  ))}
+              }
+            >
+              <Viewport3D
+                project={project}
+                floorId={floor.id}
+                selection={selection}
+                onSelect={setSelected}
+              />
+            </Suspense>
+          ) : (
+            <>
+              <Canvas
+                floor={floor}
+                tool={tool}
+                units={units}
+                view={view}
+                onView={setView}
+                onSize={onSize}
+                grid={grid}
+                underlay={underlay}
+                doubted={review?.doubted}
+                snap={snap}
+                selection={selection}
+                onSelect={setSelected}
+                onCommit={(change) => apply(change) === null}
+                onMessage={setMessage}
+                onCursor={setCursor}
+              />
+              {/* Steps aside as soon as a drawing tool is picked. */}
+              {floor.walls.length === 0 && tool === 'select' && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+                  <div className="pointer-events-auto max-w-sm rounded-card border border-hairline-strong bg-card p-5 text-center">
+                    <p className="font-semibold text-ink-strong">This floor is empty</p>
+                    <p className="mt-1 text-ink-muted">
+                      Pick Wall (W) or Room (R) to draw, or start from a plan you can edit.
+                    </p>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      {templates.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          onClick={() => {
+                            let next = floor;
+                            if (apply((f) => (next = applyTemplate(f, template))) === null)
+                              fit(next);
+                          }}
+                          className="min-h-9 rounded-full border border-hairline-strong px-3 font-medium text-ink-strong hover:bg-sand"
+                        >
+                          {template.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
         </div>
 
@@ -508,6 +604,8 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
             selection={selection}
             onSelect={setSelected}
             apply={apply}
+            applyProject={applyProject}
+            onAddFloorAbove={project.floors.length < MAX_FLOORS ? () => addFloor(true) : undefined}
             onDelete={remove}
             onDuplicate={duplicate}
             issues={issues}
@@ -521,14 +619,18 @@ export function Workspace({ initial, review }: { initial: Project; review?: Revi
           role="status"
           className={`min-w-0 flex-1 truncate ${message ? 'font-semibold text-ink-strong' : 'text-ink-muted'}`}
         >
-          {message || hint}
+          {message || (modelling ? 'Click a wall, floor, door or window to edit it.' : hint)}
         </p>
         <span className="hidden text-ink-muted tabular-nums md:inline">
-          {cursor ? `X ${formatLength(cursor.x, units)}  Y ${formatLength(cursor.y, units)}` : ''}
+          {cursor && !modelling
+            ? `X ${formatLength(cursor.x, units)}  Y ${formatLength(cursor.y, units)}`
+            : ''}
         </span>
-        <span className="hidden text-ink-muted tabular-nums sm:inline">
-          {Math.round((view.scale / 80) * 100)}%
-        </span>
+        {!modelling && (
+          <span className="hidden text-ink-muted tabular-nums sm:inline">
+            {Math.round((view.scale / 80) * 100)}%
+          </span>
+        )}
         {review && <span className="text-ink-muted">Not saved yet</span>}
         <span
           hidden={Boolean(review)}

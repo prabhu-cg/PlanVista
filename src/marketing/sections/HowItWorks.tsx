@@ -15,7 +15,7 @@ const steps: [string, string, Availability][] = [
   [
     'Generate your editable 3D home',
     'The model is built from the plan’s dimensions, so what you change in 2D changes in 3D.',
-    'planned',
+    'available',
   ],
   [
     'Furnish, style and visualise',
@@ -32,7 +32,7 @@ export function HowItWorks({ as }: SectionProps) {
       as={as}
       ground="desk"
       title="Four steps from drawing to home"
-      intro="The workflow PlanVista is being built around. The first two steps work today; 3D and furnishing are still to come."
+      intro="The workflow PlanVista is being built around. The first three steps work today; furnishing is still to come."
     >
       <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([title, body, status], index) => (
