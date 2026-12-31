@@ -6,6 +6,8 @@ import { wallPrisms } from './solids';
 
 const wall: Wall = {
   id: 'w',
+  floorId: 'f',
+  openingIds: [],
   start: { x: 0, y: 0 },
   end: { x: 3000, y: 0 },
   thickness: 100,

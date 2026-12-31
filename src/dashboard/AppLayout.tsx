@@ -1,12 +1,14 @@
 import { scrollKey } from '@/shared/hooks/scrollKey';
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { buttonClass } from '@/design-system/button-class';
 import { Logo } from '@/design-system/Logo';
 import { ThemeToggle } from '@/design-system/ThemeToggle';
 
 export function AppLayout() {
+  // The editor is a fixed-height workspace; other screens scroll normally.
+  const workspace = useLocation().pathname.startsWith('/app/editor/');
   return (
-    <div className="flex min-h-screen flex-col bg-background text-sm">
+    <div className={`flex flex-col bg-background text-sm ${workspace ? 'h-dvh' : 'min-h-screen'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:p-3">
         Skip to content
       </a>
@@ -25,12 +27,15 @@ export function AppLayout() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <Link to="/app/new" className={buttonClass()}>
-            New project
-          </Link>
+          {/* The editor needs the height, so small screens drop this there. */}
+          <span className={workspace ? 'hidden sm:block' : ''}>
+            <Link to="/app/new" className={buttonClass()}>
+              New project
+            </Link>
+          </span>
         </div>
       </header>
-      <main id="main" className="flex flex-1 flex-col">
+      <main id="main" className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
       <ScrollRestoration getKey={scrollKey} />

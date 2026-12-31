@@ -17,6 +17,7 @@ export function Pricing({ as }: SectionProps) {
           <Plan className={plan}>Free</Plan>
           <p className="mt-2 font-display text-4xl text-ink-strong">No charge</p>
           <ul className="mt-6 mb-8 list-disc space-y-2 pl-5 marker:text-primary-text">
+            <li>2D floor-plan editor with starter plans</li>
             <li>Projects saved in your browser</li>
             <li>Several floors in each project</li>
             <li>No account or card</li>

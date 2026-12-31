@@ -24,8 +24,9 @@ device.
 
 ## Capabilities and Constraints
 
-- Built today: create, rename and delete projects; set up multiple floors.
-- Not built: plan editor, plan recognition, 3D generation, interior studio, rendering,
+- Built today: projects with multiple floors; a 2D floor-plan editor with walls, rooms, doors,
+  windows, dimensions, notes, metric and imperial units, and five starter plans.
+- Not built: plan recognition, 3D generation, interior studio, rendering,
   walkthrough, export and sharing. Label each "Planned" wherever it is shown.
 - No accounts, no database, no paid APIs or services.
 - Pro plan price and contents are undecided.
@@ -40,8 +41,8 @@ device.
 
 ## Evidence on Hand
 
-A sample flat defined in the project's own data model. No testimonials, customers,
-screenshots of an editor, or usage figures: fabricate none.
+A sample flat defined in the project's own data model, and real screenshots of the editor.
+No testimonials, customers or usage figures: fabricate none.
 
 ## Product Principles
 

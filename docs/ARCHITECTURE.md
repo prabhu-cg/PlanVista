@@ -5,20 +5,51 @@ application.
 
 ## Modules (`src/`)
 
-| Module                                                              | Responsibility                                       | State       |
-| ------------------------------------------------------------------- | ---------------------------------------------------- | ----------- |
-| `app`                                                               | Entry, routes, configuration, error screens          | In use      |
-| `marketing`                                                         | Public pages                                         | In use      |
-| `dashboard`                                                         | Application shell, project list, new project         | In use      |
-| `editor`                                                            | Design editor (project and floor setup so far)       | Partial     |
-| `geometry`                                                          | Measurement, wall solids, projection. Pure functions | Partial     |
-| `storage`                                                           | Dexie database and project repository                | In use      |
-| `shared`                                                            | Data contracts, errors, notifications, hooks         | In use      |
-| `design-system`                                                     | Tokens, global styles, base components               | In use      |
-| `floorplan`, `three-d`, `interior`, `assets`, `rendering`, `export` | See each README                                      | Not started |
+| Module                                                 | Responsibility                                  | State       |
+| ------------------------------------------------------ | ----------------------------------------------- | ----------- |
+| `app`                                                  | Entry, routes, configuration, error screens     | In use      |
+| `marketing`                                            | Public pages                                    | In use      |
+| `dashboard`                                            | Application shell, project list, new project    | In use      |
+| `editor`                                               | Workspace: toolbar, tool rail, inspector, save  | In use      |
+| `floorplan`                                            | SVG canvas, pointer handling, starter templates | In use      |
+| `geometry`                                             | The floor-plan engine. No UI, no storage        | In use      |
+| `storage`                                              | Dexie database and project repository           | In use      |
+| `shared`                                               | Data contracts, units, errors, notifications    | In use      |
+| `design-system`                                        | Tokens, global styles, base components          | In use      |
+| `three-d`, `interior`, `assets`, `rendering`, `export` | See each README                                 | Not started |
 
 ESLint enforces that marketing and application code don't import each other, and that
 `shared`, `geometry` and `design-system` don't import feature modules.
+
+## Geometry engine
+
+`geometry` holds the single source of truth that the 2D editor uses and the 3D renderer will.
+
+- **Operations are pure** (`operations.ts`): a floor goes in, a new floor comes out. A change
+  that isn't allowed throws `AppError('validation')` and nothing is altered.
+- **Walls are centrelines** and are never split. A partition that meets a wall part way creates
+  a junction that is computed when needed (`topology.ts`).
+- **Rooms are derived** (`derive.ts`) from the closed loops of the wall graph, so they can't
+  disagree with the walls. A room keeps its id and name while it keeps its walls.
+- **Area is net internal area:** the loop inset to the wall faces.
+- **Doors and windows** are stored as a host wall and a distance from its start, so they move
+  with the wall. They can't cross a corner, a junction or each other.
+- **Checks** (`validate.ts`) report open ends, detached walls, crossing or overlapping walls,
+  bad room outlines and openings that don't fit.
+- **The store** (`store.ts`) holds the project, a 200-step undo history, and emits an event
+  naming the changed floors. The 3D view will subscribe to it.
+- `view.ts` converts between plan metres and screen pixels; `snapping.ts` and `hit.ts` keep
+  pointer maths out of the components.
+
+## The editor
+
+The canvas is SVG, not Konva: a home plan is at most a few hundred shapes, SVG is testable
+and themeable with the same tokens, and hit testing lives in `geometry` either way.
+Everything is drawn in screen pixels so strokes and text stay the same size at any zoom.
+
+The project is loaded once; after that the store owns it and saves 300 ms after the last
+change, and when the page is hidden. Objects on the canvas are also listed in the inspector,
+and walls and rooms can be entered as numbers, so the pointer isn't required.
 
 ## Routing
 
@@ -33,13 +64,14 @@ title and description, from `marketing/seo.ts`. Page bodies are still rendered i
 
 - Contracts: `shared/models/types.ts`. Zod schemas in `schema.ts` are typed against them,
   so the two can't silently drift.
-- Lengths are millimetres. Plan x is right, y is down; z is up. Three.js mapping will be
-  `(x, y, z)` to `(x, z, y)` in metres.
+- Lengths are metres. Plan x is right, y is down; z is up. Three.js mapping will be
+  `(x, y, z)` to `(x, z, y)`. A project's `units` changes only how lengths are shown and typed.
 - A `Project` holds `floors`; each floor holds its walls, rooms, openings and furniture.
   Rooms and openings refer to walls by id, so a shared wall exists once.
 - The `Window` interface shadows the DOM `Window` type in files that import it. The name
   follows the specification.
-- `schemaVersion` is 1. A change to the stored shape needs a new version and a migration.
+- `schemaVersion` is 2. `shared/models/migrate.ts` upgrades version 1 (millimetres) when the
+  database opens. A change to the stored shape needs a new version and a migration.
 - Storage is reached only through `storage/project-repository.ts`. Records are validated on
   every read and write. A damaged record is reported and left untouched.
 
@@ -57,17 +89,24 @@ material samples, which are content. Fonts are bundled, so the app makes no thir
 
 ## Decisions
 
-| Decision                                            | Reason                                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| TypeScript 6.0, not 7                               | `typescript-eslint` doesn't support 7 yet.                                    |
-| ESLint 9, although end-of-life                      | `eslint-plugin-jsx-a11y` doesn't support 10. Revisit when it does.            |
-| Tailwind without shadcn/ui                          | Three small components don't need it. Add it when dialogs or menus do.        |
-| No Three.js, Konva, OpenCV, PDF.js or Tesseract yet | Nothing uses them in this phase.                                              |
-| SVG for the homepage model                          | Keeps WebGL out of the marketing bundle. It uses the real geometry functions. |
+| Decision                                     | Reason                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| TypeScript 6.0, not 7                        | `typescript-eslint` doesn't support 7 yet.                                    |
+| ESLint 9, although end-of-life               | `eslint-plugin-jsx-a11y` doesn't support 10. Revisit when it does.            |
+| Tailwind without shadcn/ui                   | Three small components don't need it. Add it when dialogs or menus do.        |
+| No Three.js, OpenCV, PDF.js or Tesseract yet | Nothing uses them in this phase.                                              |
+| SVG for the plan editor, not Konva           | See "The editor".                                                             |
+| SVG for the homepage model                   | Keeps WebGL out of the marketing bundle. It uses the real geometry functions. |
 
 ## Known limits
 
 - Painter's-order sorting in the homepage drawing is adequate for the sample home only. The
   editor's 3D view will use Three.js.
+- Walls are straight. There are no curves.
+- A room that isn't a rectangle is reshaped by dragging its walls, not by width and depth.
+- The editor has no pinch-to-zoom; on touch screens use the zoom buttons and the Pan tool.
+  Precise drawing is designed for a pointer and keyboard.
+- Two tabs editing the same project overwrite each other: the last save wins.
+- Undo history and the clipboard last until the editor is closed.
 - Wall corners are closed by extending wall ends, not by true mitring.
 - Privacy and terms pages are drafts and need legal review.

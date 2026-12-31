@@ -1,9 +1,9 @@
 /**
  * Core data contracts.
  *
- * Units: every length is in millimetres, every angle in degrees.
+ * Units: every length is in metres, every area in square metres, every angle in degrees.
  * Plan coordinates: x grows to the right, y grows down the page. Height (z) grows upwards.
- * The 3D view will map plan (x, y, z) to Three.js (x, z, y), scaled to metres.
+ * The 3D view will map plan (x, y, z) to Three.js (x, z, y).
  */
 
 export type Id = string;
@@ -19,24 +19,33 @@ export interface Point3 extends Point {
 
 export interface Wall {
   id: Id;
+  floorId: Id;
   start: Point;
   end: Point;
   thickness: number;
   height: number;
   materialId?: Id;
+  /** Doors and windows hosted by this wall. Derived; kept in step by the geometry engine. */
+  openingIds: Id[];
 }
 
 export type RoomType =
   'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'dining' | 'study' | 'hallway' | 'other';
 
+/** Rooms are detected from the walls that enclose them; only the labels are chosen by hand. */
 export interface Room {
   id: Id;
+  floorId: Id;
   name: string;
   type: RoomType;
   /** Walls bounding the room. A wall shared by two rooms is listed by both. */
   wallIds: Id[];
-  /** Internal outline, in order. */
+  /** Internal outline (wall faces), in order. Derived. */
   polygon: Point[];
+  /** Net internal area in m². Derived. */
+  area: number;
+  /** Only when it differs from the floor's ceiling height. */
+  ceilingHeight?: number;
   floorMaterialId?: Id;
 }
 
@@ -55,6 +64,7 @@ export interface Door extends OpeningBase {
   kind: 'door';
   hinge: 'start' | 'end';
   swing: 'inward' | 'outward';
+  style: 'single' | 'double' | 'sliding';
 }
 
 export interface Window extends OpeningBase {
@@ -104,6 +114,21 @@ export interface RenderSettings {
   shadows: boolean;
 }
 
+/** A measurement drawn on the plan between two points. */
+export interface Dimension {
+  id: Id;
+  start: Point;
+  end: Point;
+  /** Perpendicular distance of the dimension line from the measured points. */
+  offset: number;
+}
+
+export interface Annotation {
+  id: Id;
+  position: Point;
+  text: string;
+}
+
 export interface Floor {
   id: Id;
   name: string;
@@ -116,12 +141,16 @@ export interface Floor {
   rooms: Room[];
   openings: Opening[];
   furniture: FurnitureItem[];
+  dimensions: Dimension[];
+  annotations: Annotation[];
 }
 
 export interface Project {
   id: Id;
-  schemaVersion: 1;
+  schemaVersion: 2;
   name: string;
+  /** How lengths are shown and typed. Storage is always metres. */
+  units: 'metric' | 'imperial';
   createdAt: string;
   updatedAt: string;
   floors: Floor[];

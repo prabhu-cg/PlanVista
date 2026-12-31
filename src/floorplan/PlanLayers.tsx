@@ -1,0 +1,310 @@
+/** Draws a floor in screen pixels, so lines and text keep their weight at any zoom. */
+import { dimensionLine, openingSpan } from '@/geometry/hit';
+import { wallLength } from '@/geometry/measure';
+import { roomLabelPoint } from '@/geometry/operations';
+import { junctions } from '@/geometry/topology';
+import { add, lerp, same, scale, unit } from '@/geometry/vector';
+import { toScreen, type View } from '@/geometry/view';
+import type { Floor, Opening, Point, Wall } from '@/shared/models/types';
+import { formatArea, formatLength, type Units } from '@/shared/units';
+
+export const points = (view: View, list: Point[]) =>
+  list
+    .map((p) => toScreen(view, p))
+    .map((p) => `${p.x},${p.y}`)
+    .join(' ');
+
+/** A wall's footprint, extended at joined ends so corners close. */
+function wallOutline(wall: Wall, walls: Wall[]): Point[] {
+  const u = unit(wall.start, wall.end);
+  const half = wall.thickness / 2;
+  const joined = junctions(wall, walls);
+  const reach = (end: Point) => (joined.some((j) => same(j.point, end)) ? half : 0);
+  const a = add(wall.start, scale(u, -reach(wall.start)));
+  const b = add(wall.end, scale(u, reach(wall.end)));
+  const n = { x: -u.y * half, y: u.x * half };
+  return [add(a, n), add(b, n), add(b, scale(n, -1)), add(a, scale(n, -1))];
+}
+
+function OpeningShape({
+  floor,
+  opening,
+  view,
+  selected,
+}: {
+  floor: Floor;
+  opening: Opening;
+  view: View;
+  selected: boolean;
+}) {
+  const span = openingSpan({ ...floor, openings: [opening] }, opening.id);
+  if (!span) return null;
+  const u = unit(span.wall.start, span.wall.end);
+  const n = { x: -u.y, y: u.x };
+  const half = span.wall.thickness / 2;
+  const { a, b } = span;
+  const gap = [
+    add(a, scale(n, half)),
+    add(b, scale(n, half)),
+    add(b, scale(n, -half)),
+    add(a, scale(n, -half)),
+  ];
+  const ink = selected ? 'stroke-primary-text' : 'stroke-ink-strong';
+  const line = (p: Point, q: Point, key?: string) => {
+    const [s, t] = [toScreen(view, p), toScreen(view, q)];
+    return <line key={key} x1={s.x} y1={s.y} x2={t.x} y2={t.y} />;
+  };
+
+  return (
+    <g data-testid={opening.kind}>
+      <polygon
+        points={points(view, gap)}
+        className={`${selected ? 'fill-primary-soft' : 'fill-card'} ${ink}`}
+        strokeWidth={selected ? 2 : 1}
+      />
+      <g className={`${ink} fill-none`} strokeWidth="1.5">
+        {opening.kind === 'window' &&
+          [-0.18, 0.18].map((k) =>
+            line(add(a, scale(n, half * k)), add(b, scale(n, half * k)), String(k)),
+          )}
+        {opening.kind === 'door' && opening.style === 'sliding' && (
+          <>
+            {line(add(a, scale(n, half * 0.4)), add(lerp(a, b, 0.55), scale(n, half * 0.4)))}
+            {line(add(lerp(a, b, 0.45), scale(n, -half * 0.4)), add(b, scale(n, -half * 0.4)))}
+          </>
+        )}
+        {opening.kind === 'door' &&
+          opening.style !== 'sliding' &&
+          (opening.style === 'double'
+            ? [
+                { hinge: a, latch: lerp(a, b, 0.5) },
+                { hinge: b, latch: lerp(a, b, 0.5) },
+              ]
+            : opening.hinge === 'start'
+              ? [{ hinge: a, latch: b }]
+              : [{ hinge: b, latch: a }]
+          ).map(({ hinge, latch }, i) => {
+            const radius = Math.hypot(latch.x - hinge.x, latch.y - hinge.y);
+            const side = opening.swing === 'inward' ? 1 : -1;
+            const open = add(hinge, scale(n, side * radius));
+            const [s, o, h] = [latch, open, hinge].map((p) => toScreen(view, p)) as [
+              Point,
+              Point,
+              Point,
+            ];
+            const sweep = (s.x - h.x) * (o.y - h.y) - (s.y - h.y) * (o.x - h.x) > 0 ? 1 : 0;
+            return (
+              <g key={i}>
+                {line(hinge, open)}
+                <path
+                  d={`M${s.x} ${s.y}A${radius * view.scale} ${radius * view.scale} 0 0 ${sweep} ${o.x} ${o.y}`}
+                  strokeDasharray="3 3"
+                />
+              </g>
+            );
+          })}
+      </g>
+    </g>
+  );
+}
+
+export function PlanLayers({
+  floor,
+  view,
+  units,
+  selection,
+  flagged,
+}: {
+  floor: Floor;
+  view: View;
+  units: Units;
+  selection: ReadonlySet<string>;
+  /** Items with a validation error. */
+  flagged: ReadonlySet<string>;
+}) {
+  return (
+    <g>
+      {floor.rooms.map((room) => (
+        <polygon
+          key={room.id}
+          data-testid="room"
+          points={points(view, room.polygon)}
+          className={selection.has(room.id) ? 'fill-primary-soft' : 'fill-plan-floor-alt'}
+        />
+      ))}
+      {floor.walls.map((wall) => (
+        <polygon
+          key={wall.id}
+          data-testid="wall"
+          points={points(view, wallOutline(wall, floor.walls))}
+          className={selection.has(wall.id) ? 'fill-primary' : 'fill-plan-wall'}
+        />
+      ))}
+      {/* Outlines are drawn after every fill so a neighbouring wall can't hide them. */}
+      {floor.walls
+        .filter((w) => selection.has(w.id) || flagged.has(w.id))
+        .map((wall) => (
+          <polygon
+            key={wall.id}
+            points={points(view, wallOutline(wall, floor.walls))}
+            className={`fill-none ${flagged.has(wall.id) ? 'stroke-danger' : 'stroke-primary-text'}`}
+            strokeWidth="2"
+            strokeDasharray={flagged.has(wall.id) ? '6 4' : undefined}
+          />
+        ))}
+      {floor.openings.map((opening) => (
+        <OpeningShape
+          key={opening.id}
+          floor={floor}
+          opening={opening}
+          view={view}
+          selected={selection.has(opening.id)}
+        />
+      ))}
+      {floor.rooms.map((room) => {
+        const at = toScreen(view, roomLabelPoint(room));
+        const xs = room.polygon.map((p) => p.x);
+        const space = (Math.max(...xs) - Math.min(...xs)) * view.scale;
+        // Small rooms keep what fits; the inspector always lists both.
+        const area = formatArea(room.area, units);
+        const showName = space >= room.name.length * 6.5 + 8;
+        const showArea = space >= area.length * 6 + 8;
+        return (
+          <text
+            key={room.id}
+            x={at.x}
+            y={at.y - 2}
+            textAnchor="middle"
+            className="pointer-events-none fill-ink-strong text-xs tabular-nums"
+          >
+            {showName && <tspan className="font-semibold">{room.name}</tspan>}
+            {showArea && (
+              <tspan x={at.x} dy={showName ? 15 : 8}>
+                {area}
+              </tspan>
+            )}
+          </text>
+        );
+      })}
+      {floor.walls
+        .filter((w) => selection.has(w.id))
+        .map((wall) => (
+          <g key={wall.id}>
+            {[wall.start, wall.end].map((end, i) => {
+              const p = toScreen(view, end);
+              return (
+                <circle
+                  key={i}
+                  data-testid="joint"
+                  cx={p.x}
+                  cy={p.y}
+                  r="6"
+                  className="fill-card stroke-primary-text"
+                  strokeWidth="2"
+                />
+              );
+            })}
+            <Label
+              view={view}
+              at={lerp(wall.start, wall.end, 0.5)}
+              text={formatLength(wallLength(wall), units)}
+            />
+          </g>
+        ))}
+      {floor.dimensions.map((d) => (
+        <DimensionShape
+          key={d.id}
+          view={view}
+          dimension={d}
+          units={units}
+          selected={selection.has(d.id)}
+        />
+      ))}
+      {floor.annotations.map((note) => {
+        const at = toScreen(view, note.position);
+        return (
+          <text
+            key={note.id}
+            x={at.x}
+            y={at.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            className={`text-sm ${selection.has(note.id) ? 'fill-primary-text font-semibold underline' : 'fill-ink-strong'}`}
+          >
+            {note.text}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
+/** A measurement on a small paper tab so it reads over walls and grid. */
+export function Label({ view, at, text }: { view: View; at: Point; text: string }) {
+  const p = toScreen(view, at);
+  const width = text.length * 7 + 10;
+  return (
+    <g className="pointer-events-none">
+      <rect
+        x={p.x - width / 2}
+        y={p.y - 10}
+        width={width}
+        height="20"
+        rx="4"
+        className="fill-card stroke-hairline-strong"
+      />
+      <text
+        x={p.x}
+        y={p.y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-primary-text text-xs font-semibold tabular-nums"
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+export function DimensionShape({
+  view,
+  dimension,
+  units,
+  selected,
+}: {
+  view: View;
+  dimension: { start: Point; end: Point; offset: number };
+  units: Units;
+  selected?: boolean;
+}) {
+  const { a, b } = dimensionLine(dimension);
+  const [s, e, p, q] = [dimension.start, dimension.end, a, b].map((v) => toScreen(view, v)) as [
+    Point,
+    Point,
+    Point,
+    Point,
+  ];
+  return (
+    <g data-testid="dimension">
+      <path
+        d={`M${s.x} ${s.y}L${p.x} ${p.y}M${e.x} ${e.y}L${q.x} ${q.y}M${p.x} ${p.y}L${q.x} ${q.y}`}
+        className={`fill-none ${selected ? 'stroke-primary-text' : 'stroke-ink-muted'}`}
+        strokeWidth={selected ? 2 : 1}
+      />
+      {[p, q].map((end, i) => (
+        <circle
+          key={i}
+          cx={end.x}
+          cy={end.y}
+          r="2.5"
+          className={selected ? 'fill-primary-text' : 'fill-ink-muted'}
+        />
+      ))}
+      <Label
+        view={view}
+        at={lerp(a, b, 0.5)}
+        text={formatLength(Math.hypot(b.x - a.x, b.y - a.y), units)}
+      />
+    </g>
+  );
+}

@@ -48,12 +48,13 @@ test('a project survives reload, can be changed and deleted', async ({ page }) =
   await expect(page).toHaveURL(/\/app\/editor\/[\w-]+$/);
 
   await page.getByRole('button', { name: 'Add floor' }).click();
-  await expect(page.getByRole('button', { name: 'Floor 2' })).toBeVisible();
+  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 2');
   await page.getByLabel('Project name').fill('Lake cabin');
-  await page.getByRole('button', { name: 'Save name' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Lake cabin' })).toBeVisible();
+  await page.getByLabel('Project name').press('Enter');
+  await expect(page.getByTestId('save-state')).toHaveText('Saved');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Floor 2' })).toBeVisible();
+  await expect(page.getByLabel('Project name')).toHaveValue('Lake cabin');
+  await expect(page.getByLabel('Floor', { exact: true })).toContainText('Floor 2');
   expect(await fitsViewport(page)).toBe(true);
 
   await page.getByRole('navigation', { name: 'Application' }).getByRole('link').click();
@@ -65,7 +66,7 @@ test('a project survives reload, can be changed and deleted', async ({ page }) =
 
 test('the sample plan is measured and the model lowers to meet it', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('33.8 m²').first()).toBeVisible();
+  await expect(page.getByText('31.6 m²').first()).toBeVisible();
   await page.getByRole('slider').fill('0');
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '0% raised');
 });

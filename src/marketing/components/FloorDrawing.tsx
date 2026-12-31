@@ -1,15 +1,17 @@
 /** Draws the sample flat from its data: a true plan at lift 0, a 3D model above it. */
-import { centroid, polygonArea } from '@/geometry/measure';
+import { centroid } from '@/geometry/measure';
 import { createProjection } from '@/geometry/projection';
 import { wallPrisms, type Prism } from '@/geometry/solids';
 import type { Point, RoomType } from '@/shared/models/types';
 import { sampleFloor } from '@/shared/models/sample-home';
 
-const PIVOT = { x: 4500, y: 3250 };
+/** The model is in metres; the drawing uses millimetre units so type and strokes stay legible. */
+const UNIT = 1000;
+const PIVOT = { x: 4.5, y: 3.25 };
 const solidsFor = (maxChunk?: number) =>
   sampleFloor.walls.flatMap((wall) => wallPrisms(wall, sampleFloor.openings, maxChunk));
 // Short chunks sort correctly in 3D; the flat plan uses whole walls so it has no seams.
-const modelPrisms = solidsFor(450);
+const modelPrisms = solidsFor(0.45);
 const planPrisms = solidsFor();
 
 const roomFill: Partial<Record<RoomType, string>> = {
@@ -17,7 +19,14 @@ const roomFill: Partial<Record<RoomType, string>> = {
   bathroom: 'fill-plan-floor-wet',
 };
 
-type Projection = ReturnType<typeof createProjection>;
+function projector(lift: number) {
+  const project = createProjection(lift, PIVOT);
+  return (p: Point, z = 0) => {
+    const at = project(p, z);
+    return { x: at.x * UNIT, y: at.y * UNIT, depth: at.depth * UNIT };
+  };
+}
+type Projection = ReturnType<typeof projector>;
 
 const toPoints = (list: { x: number; y: number }[]) =>
   list.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -66,7 +75,7 @@ interface Props {
 }
 
 export function FloorDrawing({ lift, label, annotate, dimensions, className = '' }: Props) {
-  const project = createProjection(lift, PIVOT);
+  const project = projector(lift);
   const prisms = lift === 0 ? planPrisms : modelPrisms;
 
   // Keep the drawing centred as walls rise.
@@ -123,7 +132,7 @@ export function FloorDrawing({ lift, label, annotate, dimensions, className = ''
                 {room.name}
               </tspan>
               <tspan x={at.x} dy="540" fontSize="430">
-                {(polygonArea(room.polygon) / 1e6).toFixed(1)} m²
+                {room.area.toFixed(1)} m²
               </tspan>
             </text>
           );

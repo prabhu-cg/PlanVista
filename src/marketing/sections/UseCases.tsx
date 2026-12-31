@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
-import { polygonArea } from '@/geometry/measure';
 import { sampleFloor } from '@/shared/models/sample-home';
 import { FloorDrawing } from '../components/FloorDrawing';
 import { Section } from '../components/Section';
 
-const squareMetres = (mm2: number) => `${(mm2 / 1e6).toFixed(1)} m²`;
+const squareMetres = (area: number) => `${area.toFixed(1)} m²`;
 
 function AreaSchedule() {
-  const rows = sampleFloor.rooms.map((r) => [r.name, polygonArea(r.polygon)] as const);
+  const rows = sampleFloor.rooms.map((r) => [r.name, r.area] as const);
   const total = rows.reduce((sum, [, area]) => sum + area, 0);
   return (
     <table className="w-full text-left tabular-nums">
@@ -100,7 +99,7 @@ export function UseCases() {
       id="use-cases"
       ground="desk"
       title="Who it’s for"
-      intro="Four ways people will use it. The drawings come from one sample flat; the workflows described are planned."
+      intro="Four ways people will use it. The drawings come from one sample flat; 3D views, finishes and sharing are planned."
     >
       <div className="space-y-16 md:space-y-24">
         {cases.map((item, index) => (

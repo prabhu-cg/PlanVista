@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { buttonClass } from '@/design-system/button-class';
+import { EditorShot } from '../components/EditorShot';
 import { ProductPreview } from '../components/ProductPreview';
 import { Features } from '../sections/Features';
 import { HowItWorks } from '../sections/HowItWorks';
@@ -30,8 +31,8 @@ export function Home() {
               </Link>
             </div>
             <p className="mt-4 max-w-lg text-sm text-ink-muted">
-              In early development: you can set up projects and floors today. Editing and 3D are on
-              the way.
+              In early development: you can draw floor plans with rooms, doors and windows today. 3D
+              and furnishing are on the way.
             </p>
           </div>
         </div>
@@ -43,6 +44,7 @@ export function Home() {
           <ProductPreview />
         </div>
       </div>
+      <EditorShot />
       <HowItWorks />
       <Features />
       <UseCases />

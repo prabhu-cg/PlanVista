@@ -67,5 +67,14 @@ a white tile so the mark stays visible on dark tabs. After changing the file, ru
 
 ## Product imagery
 
-There is no editor yet, so there are no screenshots. The plan and model on the site are
-drawn live from `shared/models/sample-home.ts` and labelled as a demonstration.
+The editor images in `public/screenshots/` are unretouched captures of the running app, made
+by `npm run screenshots`; recapture them when the editor changes. The plan and model in the
+hero are drawn live from `shared/models/sample-home.ts` and labelled as a demonstration.
+
+## Editor
+
+The drawing is the interface. Chrome sits on `desk`, the canvas on `card`, divided by
+hairlines. Walls are solid ink; rooms a paper tint. Amber fills only the active tool and the
+selection; ochre marks focus, guides and the measurement being set. Icons are one authored set
+(`editor/icons.tsx`, 1.75 stroke). Numbers are tabular. Problems appear as sentences in the
+inspector and as dashed danger outlines on the plan, never by colour alone.

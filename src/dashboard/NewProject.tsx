@@ -5,7 +5,8 @@ import { TextField } from '@/design-system/TextField';
 import { toAppError } from '@/shared/errors/app-error';
 import { reportError } from '@/shared/errors/report-error';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { createProject, DEFAULT_CEILING_MM } from '@/shared/models/factory';
+import { createProject, DEFAULT_CEILING_M } from '@/shared/models/factory';
+import { applyTemplate, templates } from '@/floorplan/templates';
 import { useNotify } from '@/shared/notifications/context';
 import { addProject } from '@/storage/project-repository';
 import { newProjectForm } from './new-project-form';
@@ -33,7 +34,15 @@ export function NewProject() {
     setErrors({});
     setSaving(true);
     try {
-      const project = createProject(parsed.data);
+      const blank = createProject(parsed.data);
+      // A starter plan furnishes the ground floor; other floors start empty.
+      const template = templates.find((t) => t.id === parsed.data.template);
+      const project = template
+        ? {
+            ...blank,
+            floors: blank.floors.map((f, i) => (i === 0 ? applyTemplate(f, template) : f)),
+          }
+        : blank;
       await addProject(project);
       notify(`Created “${project.name}”.`, 'success');
       await navigate(`/app/editor/${project.id}`);
@@ -59,14 +68,44 @@ export function NewProject() {
           error={errors.floorCount}
         />
         <TextField
-          label="Ceiling height (mm)"
+          label="Ceiling height (m)"
           name="ceilingHeight"
           type="number"
-          step={50}
-          defaultValue={DEFAULT_CEILING_MM}
+          step={0.05}
+          defaultValue={DEFAULT_CEILING_M}
           hint="Applies to every floor."
           error={errors.ceilingHeight}
         />
+        <fieldset>
+          <legend className="mb-2 font-semibold">Start from</legend>
+          <div className="space-y-2">
+            {[
+              { id: '', name: 'Blank plan', summary: 'Draw everything yourself.' },
+              ...templates,
+            ].map((option) => (
+              <label
+                key={option.id}
+                className="flex cursor-pointer items-start gap-3 rounded-menu border border-hairline-strong p-3 has-checked:bg-primary-soft"
+              >
+                <input
+                  type="radio"
+                  name="template"
+                  value={option.id}
+                  defaultChecked={option.id === ''}
+                  aria-describedby={`template-${option.id || 'blank'}`}
+                  aria-label={option.name}
+                  className="mt-1 accent-primary"
+                />
+                <span>
+                  <span className="block font-semibold text-ink-strong">{option.name}</span>
+                  <span id={`template-${option.id || 'blank'}`} className="text-ink-muted">
+                    {option.summary}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Button type="submit" disabled={saving}>
           {saving ? 'Creating…' : 'Create project'}
         </Button>

@@ -74,3 +74,13 @@ export async function deleteProject(id: string): Promise<void> {
     throw toAppError(error, 'The project couldn’t be deleted.');
   }
 }
+
+/** Writes the editor's copy of a project. The last writer wins. */
+export async function saveProject(project: Project): Promise<void> {
+  const valid = validate({ ...project, updatedAt: new Date().toISOString() });
+  try {
+    await database.projects.put(valid);
+  } catch (error) {
+    throw toAppError(error, 'Your changes couldn’t be saved.');
+  }
+}

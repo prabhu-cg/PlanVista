@@ -5,8 +5,8 @@ import { floorSchema, projectSchema } from './schema';
 
 describe('project schema', () => {
   it('accepts a new multi-floor project', () => {
-    const project = createProject({ name: ' Home ', floorCount: 3, ceilingHeight: 2500 });
-    expect(projectSchema.parse(project).floors.map((f) => f.elevation)).toEqual([0, 2750, 5500]);
+    const project = createProject({ name: ' Home ', floorCount: 3, ceilingHeight: 2.5 });
+    expect(projectSchema.parse(project).floors.map((f) => f.elevation)).toEqual([0, 2.75, 5.5]);
     expect(project.name).toBe('Home');
   });
 
@@ -24,7 +24,7 @@ describe('project schema', () => {
   it('rejects openings that are orphaned or overrun their wall', () => {
     const door = sampleFloor.openings.find((o) => o.kind === 'door');
     expect(door).toBeDefined();
-    for (const change of [{ wallId: 'missing' }, { offset: 8500 }]) {
+    for (const change of [{ wallId: 'missing' }, { offset: 8.5 }]) {
       const floor = { ...sampleFloor, openings: [{ ...door, ...change }] };
       expect(floorSchema.safeParse(floor).success).toBe(false);
     }

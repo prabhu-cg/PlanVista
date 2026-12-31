@@ -11,19 +11,24 @@ const point3 = point.extend({ z: coordinate });
 
 const wall = z.object({
   id,
+  floorId: id,
   start: point,
   end: point,
   thickness: length,
   height: length,
   materialId: id.optional(),
+  openingIds: z.array(id),
 });
 
 const room = z.object({
   id,
+  floorId: id,
   name: z.string().min(1),
   type: z.enum(['living', 'bedroom', 'kitchen', 'bathroom', 'dining', 'study', 'hallway', 'other']),
   wallIds: z.array(id),
   polygon: z.array(point).min(3),
+  area: z.number().finite().min(0),
+  ceilingHeight: length.optional(),
   floorMaterialId: id.optional(),
 });
 
@@ -42,6 +47,7 @@ const opening = z.discriminatedUnion('kind', [
     kind: z.literal('door'),
     hinge: z.enum(['start', 'end']),
     swing: z.enum(['inward', 'outward']),
+    style: z.enum(['single', 'double', 'sliding']),
   }),
   z.object({
     ...openingBase,
@@ -72,6 +78,8 @@ export const floorSchema: z.ZodType<Floor> = z
     rooms: z.array(room),
     openings: z.array(opening),
     furniture: z.array(furniture),
+    dimensions: z.array(z.object({ id, start: point, end: point, offset: coordinate })),
+    annotations: z.array(z.object({ id, position: point, text: z.string().min(1).max(200) })),
   })
   .superRefine((floor, ctx) => {
     const walls = new Map(floor.walls.map((w) => [w.id, w]));
@@ -80,7 +88,7 @@ export const floorSchema: z.ZodType<Floor> = z
       const path = ['openings', index];
       if (!host) {
         ctx.addIssue({ code: 'custom', path, message: 'Opening refers to a missing wall' });
-      } else if (o.offset + o.width > wallLength(host) + 0.5) {
+      } else if (o.offset + o.width > wallLength(host) + 0.001) {
         ctx.addIssue({ code: 'custom', path, message: 'Opening does not fit within its wall' });
       }
     });
@@ -103,8 +111,9 @@ export const projectNameSchema = z
 
 export const projectSchema: z.ZodType<Project> = z.object({
   id,
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   name: projectNameSchema,
+  units: z.enum(['metric', 'imperial']),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   floors: z.array(floorSchema).min(1),

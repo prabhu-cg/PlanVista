@@ -5,7 +5,7 @@ const features: [string, string, Availability][] = [
   [
     '2D floor-plan editor',
     'Draw walls and rooms to exact dimensions, then place doors and windows.',
-    'planned',
+    'available',
   ],
   [
     'Intelligent plan recognition',
@@ -26,7 +26,7 @@ const features: [string, string, Availability][] = [
   ['Interactive walkthrough', 'Move through the home at eye height.', 'planned'],
   [
     'Multi-floor modelling',
-    'Set up each storey and its ceiling height today. Modelling them in 3D comes later.',
+    'Draw each storey with its own rooms and ceiling height. Modelling them in 3D comes later.',
     'partial',
   ],
   ['Export and sharing', 'Take your plans and images to a builder, client or buyer.', 'planned'],
